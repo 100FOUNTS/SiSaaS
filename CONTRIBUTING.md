@@ -47,7 +47,7 @@ SiSaaS/
 │   ├── hooks.json         # plugin hook registration (${CLAUDE_PLUGIN_ROOT} paths)
 │   └── *.js, *.py         # the hooks themselves
 ├── scripts/
-│   ├── check-*.js         # 76 harness checks, each exists because what it checks broke once
+│   ├── check-*.js         # 77 harness checks, each exists because what it checks broke once
 │   ├── e2e/               # fake-anthropic.js: the model API, scripted, so check-e2e-claude.js drives the real Claude Code for zero tokens
 │   ├── lib/               # scope.js (vacuous-green guard), project-checks.js (what ships to projects), cli-surface.js (the built CLI's real commands)
 │   └── fixtures/          # each project-scoped check is proven to exit 1 against these

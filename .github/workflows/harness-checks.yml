@@ -474,6 +474,12 @@ jobs:
         # Catches template or repo-copy changes that did not regenerate the index.
         run: node scripts/gen-shipped-hashes.js --check
 
+      - name: Regenerating the shipped hash index keeps every recorded version
+        # Catches a generator that rebuilds the index from git history alone. History starts at the
+        # public release, so older shipped versions live only in the index; losing them makes
+        # `sisaas upgrade` read an untouched older install as a founder edit. Needs full history.
+        run: node scripts/check-shipped-hashes-keep.js
+
       - name: sisaas upgrade keeps project edits and retains before-images
         # Exercises manifest and historical hashes, explicit replacements, retention and dry runs.
         run: node scripts/check-upgrade-preserves-edits.js

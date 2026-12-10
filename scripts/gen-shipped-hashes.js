@@ -55,6 +55,11 @@ if (process.argv.includes('--check')) {
     if (!hashes.has(rel)) hashes.set(rel, new Set())
     hashes.get(rel).add(hash)
   }
+  // The public repo starts at one commit: versions shipped before it exist only in this file, so
+  // git history adds to the record and never replaces it (scripts/check-shipped-hashes-keep.js).
+  if (fs.existsSync(output))
+    for (const [rel, recorded] of Object.entries(JSON.parse(fs.readFileSync(output, 'utf8'))))
+      for (const hash of recorded) add(rel, hash)
   for (const [rel, hash] of current) add(rel, hash)
 
   // --full-history and -m include versions on merged branches and merge resolutions.
