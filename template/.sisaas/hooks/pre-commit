@@ -1,0 +1,223 @@
+#!/bin/bash
+# SiSaaS — Pre-commit Gate Validator
+#
+# Conflict markers are checked on every branch before the protected-branch gates.
+# The remaining checks protect:
+#   1. Story receipts still match the tree (implementation onwards)
+#   2. The Transition Gate, before any Harness-2 commit
+#   3. The previous phase's gate is approved (or deliberately skipped)
+#   4. Architecture boundaries on the staged files (when the project declares them)
+#   5. Secrets in staged MCP configs
+#
+# Runs on macOS and on Windows via Git Bash. No GNU-only flags.
+
+# Conflicts are invalid on every branch, even before state.json exists.
+if command -v node > /dev/null 2>&1 && [ -f ".sisaas/scripts/check-conflict-markers.js" ]; then
+  node .sisaas/scripts/check-conflict-markers.js --staged || exit 1
+else
+  echo "⚠️ SiSaaS: conflict markers NOT checked — install Node and run sisaas upgrade"
+fi
+
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+# `master` included: it is still the default on plenty of machines, and a repo
+# that lands on it was getting zero protection with no message saying so — the
+# hook simply exited 0 on every commit.
+PROTECTED_BRANCHES=("main" "master" "production" "release")
+STATE_FILE="state.json"
+[ ! -f ".sisaas/state.json" ] || STATE_FILE=".sisaas/state.json"
+
+# Only enforce on protected branches
+is_protected=false
+for pb in "${PROTECTED_BRANCHES[@]}"; do
+  if [ "$BRANCH" = "$pb" ]; then
+    is_protected=true
+    break
+  fi
+done
+
+if [ "$is_protected" = false ]; then
+  exit 0
+fi
+
+if [ ! -f "$STATE_FILE" ]; then
+  echo "⚠️  SiSaaS: state.json not found — skipping gate check"
+  exit 0
+fi
+
+if ! command -v node > /dev/null 2>&1; then
+  echo "⚠️  SiSaaS: node not found — skipping gate check"
+  exit 0
+fi
+
+# ── Phase and gate key ────────────────────────────────────────────────────────
+#
+# Phases are NAMES (CATEDRA §94). The numeric arithmetic that lived here — `p - 1`,
+# `p === 4.5`, `Number(p) >= 11` — survived the name migration and quietly broke both
+# directions at once: GATE_KEY computed as 'phase_NaN', which reads as 'pending' and
+# blocked EVERY commit on a protected branch, while the Harness-2 test (`NaN >= 11`)
+# never fired again. A guard that blocks the honest path and waves through the one it
+# exists for, from one stale dialect.
+#
+# The gate this hook checks is the PREVIOUS phase's, not the current one's: being in a
+# phase means it is not approved yet — that is what being in it means. The phase before
+# a member of a parallel pair (`design ∥ legal`, `backlog ∥ marketing`) is the phase
+# before the PAIR — a pair member must never require its own partner, which runs at the
+# same time as it.
+#
+# ORDER below is a declared copy of PHASE_ORDER in cli/src/lib/state.ts —
+# check-parallel-lists fails the harness build the moment the two diverge.
+PHASE_INFO=$(node -e "
+  try {
+    const ORDER = ['preflight', 'intake', 'market', 'definition', 'architecture',
+      'design', 'legal', 'backlog', 'marketing', 'business', 'refinement', 'viability',
+      'implementation', 'testing', 'security', 'deploy', 'delivery', 'growth'];
+    const PAIRS = [['design', 'legal'], ['backlog', 'marketing']];
+    const p = String(require('./$STATE_FILE').current_phase);
+    const i = ORDER.indexOf(p);
+    if (i === -1) { process.stdout.write(p + '||no'); process.exit(0); }
+    let prev = i <= 0 ? '' : ORDER[i - 1];
+    for (const [a, b] of PAIRS) {
+      if ((p === a && prev === b) || (p === b && prev === a)) prev = i <= 1 ? '' : ORDER[i - 2];
+    }
+    const h2 = i >= ORDER.indexOf('implementation') ? 'yes' : 'no';
+    process.stdout.write(p + '|' + prev + '|' + h2);
+  } catch (e) { process.stdout.write('||no'); }
+" 2>/dev/null)
+
+CURRENT_PHASE=$(printf '%s' "$PHASE_INFO" | cut -d'|' -f1)
+PREV_PHASE=$(printf '%s' "$PHASE_INFO" | cut -d'|' -f2)
+IS_HARNESS_2=$(printf '%s' "$PHASE_INFO" | cut -d'|' -f3)
+
+# A phase name the order does not know is a hand-edited state.json or a newer
+# harness — say so instead of enforcing garbage against it.
+if [ -n "$CURRENT_PHASE" ] && [ -z "$PREV_PHASE" ] && [ "$IS_HARNESS_2" = "no" ]; then
+  case "$CURRENT_PHASE" in
+    preflight) : ;; # first phase — legitimately has no previous
+    *)
+      echo "⚠️  SiSaaS: current_phase '$CURRENT_PHASE' is not in this hook's phase order — gate check skipped"
+      ;;
+  esac
+fi
+
+# ── 1. Story receipts ─────────────────────────────────────────────────────────
+#
+# A receipt binds a reviewer's approval to the exact content reviewed. If a
+# sealed file changed afterwards, what is about to be committed is not what was
+# approved. Only runs once receipts exist, so earlier commits are untouched.
+HAS_RECEIPTS=$(node -e "
+  try {
+    const s = require('./$STATE_FILE');
+    const r = (s.receipts || []).filter(function (x) { return x.status === 'approved'; });
+    process.stdout.write(r.length > 0 ? 'yes' : 'no');
+  } catch (e) { process.stdout.write('no'); }
+" 2>/dev/null)
+
+# A ledger must be opened by the verifier even if it contains damaged JSONL.
+if [ -e ".sisaas/receipts.jsonl" ] || [ "$HAS_RECEIPTS" = "yes" ]; then
+  if command -v sisaas > /dev/null 2>&1; then
+    if ! sisaas receipt verify > /dev/null 2>&1; then
+      echo ""
+      echo "❌ SiSaaS: a story receipt no longer matches the working tree"
+      echo ""
+      sisaas receipt verify 2>&1 | grep -E "modified after|deleted after|receipts\.jsonl|✗" | head -20
+      echo ""
+      echo "   Code changed after it was reviewed. Do not re-seal to make this pass —"
+      echo "   send the story back through review, then seal the new state."
+      echo ""
+      exit 1
+    fi
+  else
+    echo "⚠️  SiSaaS: receipts exist but the sisaas CLI is not on PATH — receipts NOT verified"
+  fi
+fi
+
+# ── 2. Transition Gate before any Harness-2 commit ────────────────────────────
+if [ "$IS_HARNESS_2" = "yes" ]; then
+  TRANSITION=$(node -e "
+    try {
+      const s = require('./$STATE_FILE');
+      process.stdout.write((s.gates && s.gates.transition) || 'pending');
+    } catch (e) { process.stdout.write('pending'); }
+  " 2>/dev/null)
+
+  if [ "$TRANSITION" != "approved" ] && [ "$TRANSITION" != "skipped" ]; then
+    echo ""
+    echo "❌ SiSaaS: Transition Gate not approved"
+    echo "   gates.transition = '$TRANSITION'"
+    echo "   Complete refinement and approve the Transition Gate before committing code."
+    echo ""
+    exit 1
+  fi
+fi
+
+# ── 3. The PREVIOUS phase's gate ──────────────────────────────────────────────
+#
+# Nothing to require at the first phase — there is no earlier one.
+if [ -n "$PREV_PHASE" ]; then
+  GATE_STATUS=$(node -e "
+    try {
+      const s = require('./$STATE_FILE');
+      process.stdout.write((s.gates && s.gates['$PREV_PHASE']) || 'pending');
+    } catch (e) { process.stdout.write('pending'); }
+  " 2>/dev/null)
+
+  # 'skipped' is a decision the founder recorded on purpose (see rigor) — not the
+  # same as 'pending'. Blocking on it would punish the honest path.
+  #
+  # 'needs_revision' also blocks: it means somebody reviewed that phase and sent it
+  # back, which is a stronger reason to stop than never having looked.
+  if [ "$GATE_STATUS" != "approved" ] && [ "$GATE_STATUS" != "skipped" ]; then
+    echo ""
+    echo "❌ SiSaaS: you are in phase '$CURRENT_PHASE', but '$PREV_PHASE' was never approved"
+    echo "   gates.$PREV_PHASE = '$GATE_STATUS'"
+    echo ""
+    echo "   A phase was skipped over without a decision. Either approve it:"
+    echo "     sisaas gate review --phase $PREV_PHASE"
+    echo "   or record the skip on purpose:"
+    echo "     sisaas phase skip --phase $PREV_PHASE"
+    echo ""
+    exit 1
+  fi
+fi
+
+# ── 4. Architecture boundaries on the staged files ────────────────────────────
+#
+# The architecture phase materializes ss-clean-arch's dependency rules into
+# docs/operations/arch-boundaries.json. This is where they stop being prose:
+# a staged file importing across a forbidden boundary does not get committed.
+# Deterministic on purpose — no model call in a hook that fires on every
+# checkpoint commit. Absent config or absent check means the project predates
+# the rule; both are stated, never silent.
+# Layout v2 ships the check under .sisaas/scripts/ (CI already calls it there); this hook
+# looked only at the v1 path scripts/, so on every v2 project it printed "not shipped" and
+# never enforced a boundary at commit time (found 2026-10-05). v2 first, v1 as fallback.
+ARCH_CHECK=""
+[ -f ".sisaas/scripts/check-arch-boundaries.js" ] && ARCH_CHECK=".sisaas/scripts/check-arch-boundaries.js"
+[ -z "$ARCH_CHECK" ] && [ -f "scripts/check-arch-boundaries.js" ] && ARCH_CHECK="scripts/check-arch-boundaries.js"
+if [ -f "docs/operations/arch-boundaries.json" ]; then
+  if [ -n "$ARCH_CHECK" ]; then
+    if ! node "$ARCH_CHECK" --staged; then
+      exit 1
+    fi
+  else
+    echo "⚠️  SiSaaS: arch-boundaries.json exists but check-arch-boundaries.js is not shipped — boundaries NOT enforced; run \`sisaas upgrade\`"
+  fi
+fi
+
+# ── 5. No secret rides along in a staged MCP config ───────────────────────────
+#
+# .mcp.json is committed so MCP server changes reach review (it used to be
+# gitignored for fear of a pasted key). The key belongs in .env.local and the
+# config says ${NAME}. Reads the STAGED content, so what is checked is what
+# would be committed. Names fields, never values.
+if git diff --cached --name-only --diff-filter=ACMR | grep -Eq '(^|/)\.?mcp([._-][A-Za-z0-9_.-]*)?\.jsonc?$|(^|/)\.sisaas/mcp-configs/'; then
+  if [ -f ".sisaas/scripts/check-mcp-secrets.js" ]; then
+    if ! node .sisaas/scripts/check-mcp-secrets.js --staged; then
+      exit 1
+    fi
+  else
+    echo "⚠️  SiSaaS: an MCP config is staged but .sisaas/scripts/check-mcp-secrets.js is not shipped — run \`sisaas upgrade\`"
+  fi
+fi
+
+exit 0

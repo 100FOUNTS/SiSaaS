@@ -1,0 +1,304 @@
+# This workflow is the only enforcement layer that outlives the factory.
+# The plugin can be uninstalled, the sisaas CLI never installed, the receiving
+# team may not use Claude Code at all — a red PR check is still a red PR check.
+# Everything here that can run without the CLI, does.
+
+name: SiSaaS gates
+
+on:
+  pull_request:
+  push:
+    branches: [main, production, release]
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Receipts are sealed against a base commit. Without full history the
+          # base is unreachable and every verification is meaningless.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: No unresolved conflicts in added lines
+        # Hooks can be bypassed; inspect the PR/push range, retaining fenced Markdown examples.
+        run: node .sisaas/scripts/check-conflict-markers.js --ci
+
+      # ── Receipts ────────────────────────────────────────────────────────────
+      # No dependencies, no CLI. Fails the PR if any file changed after the
+      # reviewer approved it.
+      - name: Verify story receipts
+        run: node .sisaas/scripts/verify-receipts.js
+
+      # ── Document integrity ──────────────────────────────────────────────────
+      # These two examine a PROJECT, and for months they ran only in the harness
+      # repository — where there is no state.json and no Market Intelligence.md, so
+      # each printed an honest "nothing to check" and exited 0 on every run since it
+      # was written. Correct code, correct scope guard, installed in the one place
+      # its subject cannot exist. This is where they belong.
+      #
+      # `scripts/check-project-checks-ship.js` in the harness fails the build if either
+      # stops being shipped or stops being named here, and additionally runs each one
+      # against a fixture it must reject — because "it is wired correctly" is an
+      # impossibility claim, and those get executed rather than read.
+
+      - name: Document claims about state.json
+        # A document may NAME a state field; it may not assert what the field contains
+        # and be wrong. Nothing else sees this: `gate verify` seals BYTES, so a claim
+        # that went stale after signing still hashes as intact, and a state flag is not
+        # a registered fact, so `facts verify` never looks at it. Measured: a briefing
+        # carried `mvp_backlog_frozen: true` while state.json held false — true when
+        # written, false after the freeze moved to the transition gate, with no byte
+        # changed. Scans docs/ plus the live surfaces (progress/current.md, HANDOFF.md),
+        # which is where the measured case actually was.
+        run: node .sisaas/scripts/check-state-claims.js
+
+      - name: Open findings point at live work
+        # A finding had no lifecycle. A reviewer names a surviving mutant, the
+        # coordinator writes it into the closed story's record, and nothing ever asks
+        # again — the same "a record nobody re-reads" failure this harness keeps
+        # catching in products, sitting in its own record. Measured: five real,
+        # measured defects sat as prose for a day (2026-09-11) until the founder asked
+        # twice. The rule has one clause that prose cannot satisfy — an open finding's
+        # `covered_by` must name a story that is NOT done — so when that story closes,
+        # forgetting to remove the entry fails here instead of going quiet.
+        run: node .sisaas/scripts/check-open-findings.js
+
+      - name: Declared ceilings are still limits
+        # A "ceiling" is how a guard writes down what it cannot close, so the next reader does
+        # not mistake the file for total coverage. It is also the easiest place in the whole
+        # method to hide work, because the word makes an unfixed finding read as a considered
+        # decision. the field run 2026-09-15: six were reviewed one by one after the founder asked
+        # whether they were really unfixable, and FIVE were not — "would need a type pass",
+        # "would cost a re-review", "the window is 200 characters". Costs, every one. One of
+        # them was hiding a hole the shell's own no-op walked through, past the guard that
+        # keeps the secret scanner blocking. And a sixth had EXPIRED: its blocking story had
+        # sealed hours earlier and nothing noticed. So: one of three categories and nothing
+        # else, and a `blocked-by:` ceiling dies when its blocker does.
+        run: node .sisaas/scripts/check-ceilings.js
+
+      - name: Buyer / competitor separation
+        # buyer-in-competitor-table is a REPEAT finding: an actor that is a channel or a
+        # buyer listed as a rival. Counting your distribution channel as competition
+        # loses the route to market twice — no partnership, and an inflated threat
+        # feeding positioning and market sizing.
+        run: node .sisaas/scripts/check-buyer-not-competitor.js
+
+      - name: Every Opportunity Map gap carries a way in
+        # A gap with no way in is a hole, not an opportunity. ss-market.md has said so since
+        # the run that taught it, and carries the note recording that first failure — a gap
+        # mapped, no entry proposed, the founder's own documents filling the silence. It
+        # failed again anyway: five gaps at full rigor with a direction on none of them.
+        # Presence only — whether a way in is any good is definition's call, not a checker's.
+        run: node .sisaas/scripts/check-opportunity-way-in.js
+
+      - name: No import crosses a declared architecture boundary
+        # The architecture phase materializes ss-clean-arch's dependency table into
+        # docs/operations/arch-boundaries.json; the pre-commit hook enforces it on staged
+        # files, and this enforces it on everything — a violation that arrived through a
+        # merge, a hook bypass, or a machine without hooks still fails the PR. A project
+        # with no config declares no boundaries: stated absence, not a silent pass.
+        run: node .sisaas/scripts/check-arch-boundaries.js
+
+      - name: No signed gate stands over an open marker
+        # The Brief convention: a gap filled with a plausible default is MARKED inline —
+        # `[NEEDS CLARIFICATION: …]` — and `sisaas gate approve` refuses to sign while one
+        # is open. This is the same rule with no CLI in it, reading the witness manifest
+        # (state.json.gate_log) instead of a duplicated phase→outputs map: a marker inside
+        # a SEALED document means it was added after the signature or signed without the
+        # CLI, and a downstream reader will take the filled-in guess for a decision.
+        # Markers in unsigned documents print as information — they are the convention
+        # working, not a finding.
+        run: node .sisaas/scripts/check-open-markers.js
+
+      - name: Every ingestion route knows how little is too little
+        # A cron that parses an official register and reports `{ upserted: rows.length }` has
+        # nothing to compare that number against. When the source changes shape — a redesign, a
+        # table that renders client-side — the parser returns fewer rows and the route reports
+        # success over whatever it got. Measured three times in one week on one project: 0 rows,
+        # 10 of 916, and 7 states of 8. All three green, because the tests asserted `count > 0`
+        # and ten out of nine hundred satisfies that perfectly. A route that genuinely has no
+        # floor (a change monitor, a variable-size source) says so in a comment and passes.
+        run: node .sisaas/scripts/check-ingestion-floors.js
+
+      - name: No two migrations share a number
+        # Designs tell an implementer to resolve its migration number at implementation time:
+        # run `ls`, take the next free one, update the design row. That is a read-modify-write,
+        # and it was written when one story ran at a time. Two concurrent stories each ran it
+        # within the same minutes, each saw the same highest number, and each wrote it. Runners
+        # order by filename, so two files sharing a prefix have no defined order between them —
+        # the schema applies differently by machine, and the failure surfaces far from its cause.
+        # Caught the first time only because a human read `git status`.
+        run: node .sisaas/scripts/check-migration-numbers.js
+
+      - name: The archive index indexes the archive
+        # Closing a story writes an archive-report.md by mechanism and adds an index row by
+        # remembering, so the reports accumulate and the index does not. One project reached
+        # 32 archived stories with 4 rows.
+        #
+        # That is not untidiness. `ss-spec-author` greps this index during EXPLORE to learn
+        # whether a file it is about to declare has been touched before and what that cost —
+        # so seven closures out of eight answered "nothing here", which reads identically to
+        # "nobody has been here" and is far more expensive. One existing row records a
+        # scope-guard parsing bug and calls it "worth a harness fix"; nobody found it there,
+        # and the same class of bypass was rediscovered from scratch two days later.
+        #
+        # Checks only that each archived story can be FOUND, never how well it was described.
+        run: node .sisaas/scripts/check-archive-index.js
+
+      - name: No story is open over a spec that authorises nothing
+        # `check-spec-freeze.js` authorises every write against the story's file contract, so a
+        # story whose spec has no "Files to CREATE"/"Files to MODIFY" section blocks its own
+        # implementer on the first Write — but only after that implementer has been dispatched
+        # and spent its budget finding out. Measured: a spec author was killed by a rate limit
+        # after writing requirements.md and before the other three files; the leader confirmed
+        # the specs/ DIRECTORY existed and handed the story to an implementer. Until it fails
+        # here, the story reads as work in flight in every status report.
+        run: node .sisaas/scripts/check-spec-complete.js
+
+      - name: Every database write consumes its error
+        # supabase-js does NOT reject when a write fails — it RESOLVES with `{ data: null,
+        # error }`. So `await admin.from(t).upsert(rows)` swallows a Postgres rejection whole
+        # and execution continues, leaving the caller to report a healthy count over a table
+        # that received nothing. Measured: ten of these across six ingestion routes in one
+        # project, found only when a human ran it against the real database — three stories
+        # were `done`, their suites green, their requirements traced as covered, because a
+        # mocked write never fails. Worse than a broken parser: an empty table gets noticed,
+        # a success-shaped report over partial data does not. Finding #65.
+        run: node .sisaas/scripts/check-db-write-errors.js
+
+      - name: MCP configs reference their secrets, they never hold one
+        # .mcp.json is committed (it used to be gitignored, which kept every MCP server change out
+        # of review — the servers the agent launches on every session). Keys live in .env.local and
+        # the config says ${NAME}; Claude Code expands it from the environment. A literal that looks
+        # like a key — by its field's name, a known prefix, or its entropy — fails here, named by
+        # field, never by value. `sisaas upgrade` migrates an older project's .mcp.json.
+        run: node .sisaas/scripts/check-mcp-secrets.js
+
+      - name: Story counts state a fact the ledger agrees with
+        # A progress document may say how many stories are done. It may not say so as a bare
+        # present-tense fact, because that sentence is false within hours and nothing else here
+        # can see it go false: `gate verify` seals bytes, so a claim that rotted still hashes
+        # correctly, and a story count lives in specs/feature_list.json, which check-state-claims
+        # does not read.
+        #
+        # Measured twice on the same file. the field run's .sisaas/progress/current.md opened with
+        # "15 of 49 stories" against a real 32 — seventeen stories and three days stale, and the
+        # first thing every new session read. It was rewritten with a warning paragraph at the top
+        # explaining that exact failure. A day later the rewritten file said "33 of 52" against a
+        # real 47 of 56. The warning did not save it; nothing re-typed by hand stays true.
+        #
+        # A count passes if it matches the ledger, OR if it carries a commit sha or a date on the
+        # line or just above it. The second is not a loophole: "at 45bbcea — 175 files / 1472
+        # tests" stays true forever, and a bare "33 of 52" is a claim about now that stopped
+        # being about now.
+        run: node .sisaas/scripts/check-story-counts.js
+
+      - name: Scaffolding a user can see names the story that retires it, and that story is open
+        # The flow builds UI before the data exists, so a mock is the bridge. Correct. What was
+        # missing is the half that removes it.
+        #
+        # Measured on the field run 2026-09-16, and it was the FOUNDER who found it, by opening the
+        # product: their own profile showed someone else's name and email — "Carlos Ramírez",
+        # "carlos@example.com" — and the same fabricated person sat in the sidebar of every
+        # private screen. The public landing carried three invented customers with five gold
+        # stars and a badge claiming a VERIFIED OUTCOME, for a business that declares
+        # in eight places that it is not a registered migration agent.
+        #
+        # None of it was a bug. All of it was scaffolding that did its job and was never retired.
+        #
+        # Three rules, and the third is the one that catches the silence: the import names a
+        # story, the story exists, and the story is NOT done. A retiring story that already
+        # closed with the mock still wired means somebody promised and did not — the same shape
+        # as an expired `blocked-by:` ceiling.
+        run: node .sisaas/scripts/check-scaffolding-expiry.js
+
+      - name: The backlog document names every story in the ledger
+        # `sisaas trace` checks one direction — every acceptance criterion in backlog.md must
+        # reach a requirements.md, reported as "dropped from backlog". Nothing checked the
+        # reverse, and the reverse is where a whole story hides.
+        #
+        # Measured on the field run 2026-09-10: thirteen stories and 66 hours existed only in
+        # specs/feature_list.json. Four were already done. The document was not wrong about
+        # anything it said — it simply did not mention a fifth of the run.
+        #
+        # The freeze is not the problem and this asks nobody to edit a frozen section. It asks
+        # for an appendix, so the freeze stays exactly where the Transition Gate stamped it and
+        # the document stops understating the work. Omission is not how a document stays honest
+        # about a scope that grew.
+        run: node .sisaas/scripts/check-backlog-completeness.js
+
+      - name: Stack versions confirmed by the registry
+        # A version written in Architecture.md is a CACHE of the package registry, chosen
+        # by a model whose memory has a cutoff. The architecture phase runs the live half
+        # (`--verify`, which queries npm/PyPI/Go and stamps the record); this offline half
+        # fails the PR if the architecture gate was signed with no record, if any entry
+        # came back missing/deprecated/behind, or if the record expired (45 days) while
+        # the stack is still a design-time claim — i.e. before the transition gate.
+        run: node .sisaas/scripts/check-stack-freshness.js
+
+      # ── Registry ────────────────────────────────────────────────────────────
+      # `facts verify` needs the private CLI. When it is absent this says so rather
+      # than passing quietly — same rule as traceability below: a gate that silently
+      # skips is worse than no gate, because it reports green.
+      - name: Figures match the registry
+        run: |
+          if command -v sisaas > /dev/null 2>&1; then
+            sisaas facts verify
+          elif [ -f facts.json ]; then
+            echo "::warning::sisaas CLI unavailable — facts.json NOT verified against the documents"
+          else
+            echo "No facts.json yet — nothing to verify"
+          fi
+
+      # ── Tests ───────────────────────────────────────────────────────────────
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then npm ci
+          elif [ -f package.json ]; then npm install
+          else echo "No package.json — skipping"; fi
+
+      - name: Run tests
+        run: |
+          if [ -f package.json ] && node -e "process.exit(require('./package.json').scripts?.test?0:1)"; then
+            npm test
+          else
+            echo "::warning::No test script defined — the testing phase should have created one"
+          fi
+
+      # ── Security scan ───────────────────────────────────────────────────────
+      # The CLI, not the MCP, and deliberately so.
+      #
+      # `security` also has Semgrep available as an MCP server, which is the right
+      # tool for investigating interactively. But a scan that only runs when an
+      # agent chooses to invoke it is probabilistic compliance — the thing this
+      # harness exists to replace. Here it blocks the merge whether or not anyone
+      # remembered to ask for it.
+      - name: Security scan
+        run: |
+          python3 -m pip install --quiet semgrep || {
+            echo "::warning::semgrep could not be installed — code NOT scanned"
+            exit 0
+          }
+          # --error makes findings fail the job. Add rules to .semgrepignore or a
+          # local .semgrep.yml rather than dropping the flag: a scan that reports
+          # findings without failing gets ignored by the second week.
+          semgrep --config=auto --error --quiet
+
+      # ── Traceability ────────────────────────────────────────────────────────
+      # `sisaas trace` needs the private CLI. When it is not present this step
+      # says so instead of passing quietly — a gate that silently skips is worse
+      # than no gate, because it reports green.
+      - name: Requirement traceability
+        run: |
+          if command -v sisaas > /dev/null 2>&1; then
+            sisaas trace
+          elif [ -d specs ]; then
+            echo "::warning::sisaas CLI unavailable — requirement traceability NOT verified"
+          else
+            echo "No specs/ yet — nothing to trace"
+          fi

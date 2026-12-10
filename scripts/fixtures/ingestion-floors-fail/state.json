@@ -1,0 +1,5 @@
+{
+  "_fixture": "Not a project. Exists so check-ingestion-floors.js can be PROVEN to fail, rather than trusted to.",
+  "project": "fixture-ingestion-floors",
+  "current_phase": "implementation"
+}

@@ -1,0 +1,570 @@
+name: harness checks
+
+# The harness generates a CI workflow for every project it creates
+# (template/.github/workflows/sisaas-gates.yml) and, until this file existed, ran
+# none for itself. Three bugs of the same shape shipped because of it: a table in
+# the CLI and a checklist in the template drifted apart, and nothing compared them.
+#
+# These checks are cheap, have no external dependencies, and each one exists
+# because the thing it checks already broke once.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Conflict checks inspect the entire PR/push range, including multi-commit pushes.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Gate output coverage
+        # Every document a phase checklist requires must be hashed into that
+        # phase's witness manifest. Catches: a phase missing from PHASE_OUTPUTS,
+        # a document required but never witnessed, and prose/mechanism filename drift.
+        run: node scripts/check-gate-outputs.js
+
+      - name: Context occupancy advisory
+        # Long leader sessions need one nudge per crossing, with no tool refusal or duplicate copy.
+        run: node scripts/check-context-warning.js
+
+      - name: Skill contract
+        # Every skill an agent declares must resolve in skills-manifest.json or on disk.
+        run: node scripts/check-skill-contract.js
+
+      - name: MCP contract
+        run: node scripts/check-mcp-contract.js
+
+      - name: Conflict markers are rejected and the guard can fail
+        # The harness needs the same protection it ships; fixtures prove staged refusals and doc exceptions.
+        run: |
+          node scripts/check-conflict-markers-test.js
+          node scripts/check-conflict-markers.js --ci
+
+      - name: MCP configs hold no literal secret
+        # The harness check over this repository's own MCP configs (root .mcp.json and the server
+        # catalogue projects copy from). The same script ships into every project's CI and pre-commit.
+        run: node scripts/check-mcp-secrets.js
+
+      - name: Learning store redaction and replay safety
+        # A kill after append but before the cursor write must replay without duplicates,
+        # including file sources and the retained rotation; legacy lines remain readable.
+        # hooks/ss-learn-capture.js appends text copied from project files (corrections, BLOCKER
+        # lines, security-audit findings that quote the secret they found, deploy incidents) to
+        # ~/.claude/ss-learning/observations.jsonl — global, cross-project, never sanitized. This
+        # drives the real hook through all four capture paths with an AWS key, GitHub token, JWT,
+        # sk- key, private-key block, password= value and <private> block, and requires none
+        # reaches the file raw, that a broken or absent redactor drops the field instead of writing
+        # it, and that the credential-shape list has one home (hooks/lib/secret-shapes.js).
+        run: node scripts/check-learning-redaction.js
+
+      - name: Docs contract
+        run: node scripts/check-docs.js
+
+      - name: Docs contract can fail
+        # The blocking rules (a stub per APLICADA section, an index entry per section, links into
+        # APLICADA that land, the size line) were proven once on a scratch copy and never again.
+        # The self-test plants each defect in its own temp tree and requires exit 1 naming it.
+        run: node scripts/check-docs.js --self-test
+
+      - name: AGENTS.md is CLAUDE.md
+        # Codex reads AGENTS.md, Claude Code reads CLAUDE.md, and two hand-kept copies of the
+        # contributor rules drift. CLAUDE.md is the source; AGENTS.md is its bytes under one
+        # header line. Catches: an edit to one without the other. The self-test plants each
+        # defect (stale, hand-edited, missing) and requires --check to refuse it.
+        run: |
+          node scripts/sync-agents-md.js --self-test
+          node scripts/sync-agents-md.js --check
+
+      - name: Shared block drift
+        # Three blocks are inlined in all 11 phase agents. Inlining is deliberate — a
+        # pointer would cost an extra read at runtime — so the risk is drift, not tokens.
+        run: node scripts/check-shared-blocks.js
+
+      - name: Phase contract
+        # Order lives in PHASE_ORDER; each agent also states in prose which gate it waits
+        # on. Two copies, one executable. They drifted on six of eleven phase agents at
+        # once and two became UNSATISFIABLE — `legal` waiting on `business`, which runs
+        # four positions after it. Nothing could see it: every violation is prose.
+        run: node scripts/check-phase-contract.js
+
+      - name: Doctrine sync
+        # CATEDRA.md describes the harness; nothing verified it still did. It claimed 18
+        # gates against a template holding 19 — found the first time this check ran.
+        run: node scripts/check-doctrine-sync.js
+
+      - name: Guard integrity
+        # The blocking hooks, executed rather than read. CATEDRA §120 claimed it was
+        # impossible to write code before validating; all three guards resolved the project
+        # from `process.cwd()`, so a shell parked outside the project let the write through
+        # with exit 0. `cd ..` bypassed the harness's only physical control, for months,
+        # while the source read perfectly. An impossibility claim is exactly where a check
+        # belongs — §123 applied to §124.
+        run: node scripts/check-guard-integrity.js
+
+      - name: Heavy-command governor
+        # "One test/build at a time per machine" was a sentence in a prompt until 2026-08-27,
+        # when two 8-worker vitest runs plus three other sessions froze the founder's
+        # machine. hooks/check-heavy-command.js is the mechanism; this runs it as Claude
+        # Code does (stdin event, exit code) and asserts lock, wait, refusal, reap, breaker.
+        run: node scripts/check-heavy-command.js
+
+      - name: Leader-idle hook
+        # The only guard whose subject is the LEADER, executed rather than read. Every other guard
+        # hangs off a tool call; the leader's failure is the ABSENCE of one — a report written while
+        # stories sit in_progress and nothing runs — so no PreToolUse matcher could see it and the
+        # rule stayed prose. A Stop hook is also the one shape that can wedge every session in every
+        # generated project, so both directions are asserted: it blocks the empty machine, and it
+        # stays quiet on a turn that dispatched, on a non-SiSaaS project, and when stop_hook_active
+        # is already set (the loop guard).
+        run: node scripts/check-leader-idle-hook.js
+
+      - name: Report-cap hook
+        # "Hard cap: 40 lines" was a sentence in every ss-* agent and check-shared-blocks verified only
+        # that the sentence is present; a 300-line subagent report still entered the leader's context
+        # whole. hooks/check-report-cap.js (SubagentStop) saves an over-cap final report verbatim under
+        # .sisaas/progress/reports/ and holds the subagent open ONCE to ask for a summary of at most 40
+        # lines — a hook cannot truncate in transit, so it asks and keeps the original. Executed, not
+        # read, on transcript fixtures: under the cap passes, over it saves and blocks once, and
+        # stop_hook_active passes (the loop guard — a Stop-family hook that does not guard loops traps
+        # every subagent in every generated project).
+        run: node scripts/check-report-cap-hook.js
+
+      - name: Piped-gate detector
+        # In `a | b` the exit status is b's. `npm run build | tail -3` shipped a stale CLI
+        # bundle from this repo on 2026-09-10 — the .d.ts build succeeded, the visible last
+        # lines were green, the CJS build had failed. On 2026-09-15 the same shape was found
+        # in template/init.sh, the script whose own header says "if this fails, do not
+        # proceed": a red suite set nothing, because tail exited 0. Running this check is how
+        # the fourth copy — the bundled cli/template/, which is gitignored and therefore
+        # invisible to grep — was found at all.
+        run: node scripts/check-piped-gate.js
+
+      - name: NUL byte detector
+        # A \u0000 escape in an Edit/Write parameter is JSON-decoded into a real NUL byte: the
+        # file compiles, the diff reads clean, grep calls it binary. It happened twice in one
+        # story on 2026-08-28 and the second one shipped in a commit, inside the sentence
+        # describing the first. Nobody finds this by reading. Since 2026-10-04 it also catches
+        # the same class one character wider: a BOM past offset 0, zero-width and bidi controls,
+        # a no-break space in code — a BOM escape was decoded into source twice in one sprint,
+        # and the first scan found three more already committed.
+        run: node scripts/check-nul-bytes.js
+
+      - name: Scope-guard disarm warning
+        # check-spec-freeze enforces only against in_progress stories and exits 0 otherwise —
+        # correct, but silent. On 2026-08-28 a doctrine change moved status rows to the leader,
+        # who applied it only at story close, so two whole stories were implemented with the
+        # scope guard asleep and only a reviewer diff stood between scope creep and the repo.
+        run: node scripts/check-unguarded-write-warning.js
+
+      - name: Marker-id advisory scope
+        # check-marker-ids says an unregistered marker "blocks this phase's gate". On 2026-10-04
+        # it said so about a Claude memory file outside every project — it checked the extension
+        # and never asked whose file it was. An advisory that fires where its reason does not
+        # hold is the one people learn to skip.
+        run: node scripts/check-marker-ids-hook.js
+
+      - name: Secret-read guard
+        # gentle-ai's permissions overlay denies Read(.env) and nothing at the shell, so `cat .env`
+        # passes it; SiSaaS had nothing at all (2026-10-04). Reading a secret copies the value into
+        # the transcript and every summary built from it. The hook runs here as Claude Code runs it —
+        # stdin event, exit code — against a throwaway HOME holding a fake ~/.ssh key: every read,
+        # dump and recursive sweep refused with `sisaas keys check` named, every ordinary command
+        # (`cp .env.example .env.local`, `grep .env.local .gitignore`, `git grep`) still allowed, an
+        # agent-typed SISAAS_ALLOW_SECRET_READ=1 ignored, and a planted secret never in the output.
+        run: node scripts/check-secret-read.js
+
+      - name: Guard and delegation logs
+        # Catch missing refusal or delegation records, credential leaks, broken rotation,
+        # and log errors that interfere with hook exit codes.
+        run: node scripts/check-guard-log.js
+
+      - name: Test-weakening and portability advisories
+        # An implementer whose change turns a test red can make it green by deleting assertions or
+        # adding .skip — and the green does not say which. `review assess` lists weakened tests for
+        # the reviewer after the commit; this advisory tells the writer at the write. Silent on new,
+        # strengthened and non-test files, because an advisory that fires where it lies gets skipped.
+        # Literal historic commits and repo-local TMPDIR also fail in shallow, clean product CI.
+        # Portability fixtures cover new tests too; comments and non-test files stay quiet.
+        run: node scripts/check-test-weakening.js
+
+      - name: Doctrine claims
+        # Every sentence in the doctrine asserting something about the implementation is a
+        # test nobody wrote. CATEDRA §120 claimed an impossibility that was false for months
+        # and read perfectly the whole time (§124). This greps the mechanisms those claims
+        # name — comments stripped first, because the fixes here document themselves by
+        # quoting the defective code they replaced.
+        run: node scripts/check-doctrine-claims.js
+
+      - name: Surface docs claims
+        # The 2026-08-22 audit: the two docs WITH checks (CATEDRA, ROADMAP) were
+        # sound; the surface docs WITHOUT any (README, SOUL, ARQUITECTURA) had all
+        # drifted toward the pre-August harness. Curated claims, measured sources.
+        run: node scripts/check-surface-claims.js
+
+      - name: Support link consistency
+        # Catch missing donation links or drift between the CLI, funding config, and README.
+        run: node scripts/check-support-link.js
+
+      - name: Hooks wiring
+        # The repo verified its agents, skills, MCPs, doctrine and gates — and
+        # never its own hooks. hooks.json, the dispatcher list and the project
+        # template must all agree with hooks/ on disk.
+        run: node scripts/check-hooks-wiring.js
+
+      - name: Human gate signing
+        # Keep human-only approvals and rejections off agent shells, including PTY
+        # launches of the panel, and keep browser automation off local addresses.
+        run: node scripts/check-human-gate.js
+
+      - name: Cross-project memory retrieval and freshness
+        # Searching only what hid blockers, incidents and security findings captured in other
+        # narrative fields. Run every narrative shape and keep the text score capped per entry.
+        # Old lessons must require review per event kind; freeze time to pin expiry boundaries.
+        run: node scripts/check-ss-memory.js
+
+      - name: Parallel lists
+        # The repo's oldest failure shape: two copies of one truth with no check
+        # between them (HANDOFF.md, .gitignore, UPGRADE_DIRS, the skill rosters,
+        # template/state.json). This guards the CLASS: copy lists vs template/,
+        # upgrade vs init, the four Harness-1 phase lists, rosters vs skills/.
+        run: node scripts/check-parallel-lists.js
+
+      - name: Duplication
+        # The inverse of check-shared-blocks: undeclared near-identical blocks across
+        # documents. Existed, passed locally, and was invoked by NOTHING — the same
+        # defect check-project-checks-ship was written to prevent, one level up:
+        # documented in CATEDRA §115 as an active mechanism while no workflow ran it.
+        run: node scripts/check-duplication.js
+
+      - name: Doctrine numbering
+        # Two sessions appended a `## 132.` to CATEDRA-APLICADA.md on consecutive days; both
+        # committed. Each author read the file and took the next number — the other section
+        # did not exist yet when they looked. Same shape as the ADR-013 collision: a
+        # sequentially-numbered doctrine is a shared resource, and a number read is not a
+        # number reserved. Two sections wearing one number make every §N citation ambiguous,
+        # and silently so.
+        run: node scripts/check-doctrine-numbering.js
+
+      - name: Checklist coverage
+        # Two lists that must agree: what an agent is told to do, and what the gate asks it
+        # to prove. `ss-refinement` required "all document revenue projections match Phase 3"
+        # and CHECKPOINTS had no box for it — so the agent did the work, wrote the evidence,
+        # and `gate review` reported that evidence as an ORPHAN. The phase was signed with one
+        # of its own requirements proven and uncounted. Found six more of the same in
+        # `ss-security`, the phase where it matters most.
+        run: node scripts/check-checklist-coverage.js
+
+      - name: Skill security scanner is alive and this repo's skills are clean
+        # `install.sh` and Phase 4's conditional step drop third-party skill content into
+        # ~/.claude/skills, where every session loads it as INSTRUCTIONS. The scanner reads
+        # it first: install-time DANGEROUS quarantines instead of activating. Here it proves
+        # two things: the detectors still fire on the malicious fixture (a scanner that
+        # passes its own fixture is dead code painting green), and nothing this repo ships
+        # in skills/ trips them. Calibrated against 79 real third-party skills — zero false
+        # DANGEROUS; citation of an attack phrase inside quotes is not the attack.
+        run: node scripts/check-skill-security.js
+
+      - name: Project-scoped checks are installed where they can fire
+        # This step REPLACES two that used to live here: `check-buyer-not-competitor.js` and
+        # `check-state-claims.js`, both invoked bare. Both examine a PROJECT. This repository is
+        # not one — no state.json, no Market Intelligence.md — so each found nothing, said so
+        # honestly, and exited 0 on every run since the day it was written. Neither was shipped
+        # into generated projects, and neither was named in the project's own workflow. Two
+        # mechanisms, correct in every line, installed exclusively where their subject cannot
+        # exist, and the honest "nothing to check" line is what made the pass look considered.
+        #
+        # The old comments even said it out loud — "Runs over a project directory; exits 0 in
+        # this repo, which has none" — which is the part worth keeping in mind: naming a defect
+        # in a comment reads exactly like handling it.
+        #
+        # So they moved to `template/.github/workflows/sisaas-gates.yml`, where a project runs
+        # them over itself, and what runs HERE is the assertion that this stays true: each
+        # declared project-scoped check is in the generated bundle, is named in the project CI,
+        # and — run against a fixture built to violate it — exits 1. The last one is the only
+        # assertion of the four that a rename cannot quietly turn green.
+        run: node scripts/check-project-checks-ship.js
+
+      - name: Spec rows can fail
+        # check-spec-rows.js is a pre-launch check an operator runs over a PROJECT (does every file a
+        # story's tasks.md names appear in its design.md rows?). This repository is not one, so run
+        # bare here it says so and exits 0 — and that line alone proves nothing. What runs is its
+        # self-test: a fixture project whose rows are complete must pass, and one whose tasks.md
+        # names an undeclared file must fail naming it. A parser that stopped reading rows would
+        # turn the second one green.
+        run: node scripts/check-spec-rows.js --self-test
+
+      - name: Local workflow runner
+        # A fixture workflow checks Bash failures, directory handling, and safe E2E opt-in.
+        run: node scripts/check-local-runner.js
+
+      - name: CLI typechecks and builds
+        # `npm run build` alone is not enough: tsup bundles with esbuild, which strips
+        # types without checking them. A reference to an out-of-scope variable compiles
+        # clean and throws at runtime — which is exactly how a fix to the init summary
+        # card shipped broken and was only caught by running the command.
+        run: |
+          cd cli
+          # Locally, install only when dependencies are missing: `npm ci` wipes node_modules first,
+          # and a worktree whose node_modules is a symlink would empty the main checkout's copy.
+          if [[ "${GITHUB_ACTIONS:-}" == true || ! -e node_modules/.bin/tsc ]]; then npm ci; fi
+          npx tsc --noEmit -p tsconfig.json
+          npm run build
+
+      - name: Founder guard switch
+        # Exercises the built CLI with a PTY and pipes, verifies the mode audit hash,
+        # and checks that aliased control paths stay protected in light and off.
+        run: node scripts/check-guard-mode.js
+
+      - name: CLI unit tests
+        # Exercise state migrations, gate decisions, and risk classification on isolated fixtures.
+        run: cd cli && npx vitest run --no-cache
+
+      - name: Distribution
+        # A user who is not in this repo has to be able to install it. Catches: no marketplace.json
+        # (so `/plugin marketplace add` finds nothing) or one that disagrees with plugin.json; the
+        # plugin not declaring its `sisaas mcp` server, or `commands/panel.md` missing or able to run
+        # the panel through Bash (the signing code is shown only in the founder's own terminal);
+        # a phase COUNT in any shipped surface that is not the length of PHASE_ORDER (plugin.json
+        # said 17, README 18, template/README 15); cli/package.json not publishable as `sisaas`;
+        # the brew/scoop manifests losing std_npm_args/nodejs or their PLACEHOLDER marker; and
+        # `npm pack --dry-run` missing dist/ or the template. Runs after the build so the pack is real.
+        run: node scripts/check-distribution.js
+
+      - name: CLI smoke
+        # The only check that RUNS the harness. Every other step here reads files, and
+        # `tsc` reads types — between them they could not see `sisaas init <name>`, with
+        # no flags, exiting 1 on its own `--from-phase` default of '0'. A default that its
+        # own validator rejects is invisible to a type checker ('0' is a valid string) and
+        # invisible to a file reader (the default and the validator are two correct-looking
+        # lines in different files). Runs after the build, because it executes cli/dist.
+        run: node scripts/check-cli-smoke.js
+
+      - name: Strategy MCP server
+        # Drives the built stdio server through Strategy reads and edits, JSON-RPC recovery,
+        # and refusals for out-of-phase, frozen, signed, and out-of-project writes.
+        run: node scripts/check-mcp-server.js
+
+      - name: Local panel
+        # Runs the built loopback server, covering the shipped UI, request guards, shared writes,
+        # Build's story token payload, and terminal-only gate signing with rotation and lockout.
+        run: node scripts/check-panel.js
+
+      - name: Story token costs
+        # Catches lost or ambiguous story attribution, phase counter changes, and drift
+        # between the hook, CLI reports, status JSON, and the panel's token labels.
+        run: node scripts/check-story-cost.js
+
+      - name: Import and human transition
+        # Validates brought-in documents and provenance, and proves code stays gated until a human signs.
+        run: node scripts/check-import.js
+
+      - name: Status states
+        # `sisaas status` is what a session reads first to decide what to run, and it named no next
+        # step at all — twelve sections in a fixed order, while the code comments said it showed the
+        # direct lane, and it listed harness work as questions for the founder. It now leads with one
+        # of gentle-ai v4's four public states (Working · Checking · Ready · Needs your decision) and
+        # the exact next command, decided by one pure function (cli/src/lib/next-step.ts). Every rule
+        # runs here against a temp fixture, and every `next` it prints is RUN in the fixture that
+        # printed it — a Ready gate's `gate approve --by-agent` must sign, a founder question's
+        # `ask list --blocking` must list it, a due slice's record call must close it — besides
+        # existing as written (Usage line and flags, read the way the named-command sweep reads them).
+        # Its first run against the old build failed 41 checks; 25 of 25 mutants of the bundle die.
+        # Also checks the v1 envelope, Build decisions and priority, viability, and guard deduplication and acknowledgement.
+        # Runs after the build: it refuses a cli/dist older than cli/src.
+        run: node scripts/check-status-states.js
+
+      - name: Review assessment
+        # `sisaas review` decides how many reviewers look at a change, and every rule in it is
+        # an impossibility claim: a 5,000-line doc rewrite never outranks a 5-line auth edit, a
+        # second correction round is never recorded, a ledger for another candidate never
+        # closes this one. Adopted from gentle-ai v4.0.0 — and a classifier that is wrong is
+        # wrong in the direction nobody sees, a risky change that reads as passive. So the
+        # journeys run the built CLI against temp git fixtures, refusals included. Runs after
+        # the build: it refuses a cli/dist older than cli/src. Also pins bounded non-blocking
+        # text in human/JSON status: counts hid follow-ups, and altered evidence must stay hidden.
+        run: node scripts/check-review-assess.js
+
+      - name: Keys check never needs the value
+        # Every refusal of the secret-read guard names `sisaas keys check` as the way out, and a way
+        # out that leaks is the original hole with an extra step. So this runs the BUILT CLI over
+        # planted secrets — set / empty / absent per source, names only, --env, no state.json — and
+        # asserts no slice of any planted value reaches stdout or stderr. Runs after the build: it
+        # refuses a cli/dist older than cli/src.
+        run: node scripts/check-keys-check.js
+
+      - name: .mcp.json is committable, and upgrade migrates an old one
+        # init stopped gitignoring .mcp.json (2026-10-05): keys go to .env.local as ${NAME}. This runs
+        # the BUILT CLI over temp projects — init, a planted literal of each kind, `upgrade -y`, a
+        # conflicting .env.local that must change nothing — and asserts no planted value is printed.
+        run: node scripts/check-mcp-migration.js
+
+      - name: MCP client setup
+        # Exercises all four configs in an isolated home and project, including lossless TOML
+        # edits, snapshots only on changes, read-only discovery and previews, and scoped removal.
+        run: node scripts/check-setup.js
+
+      - name: Refusal ratchet
+        # gentle-ai v4.0.0's rule, adopted: a message may name a command only if running that
+        # command resolves the block. Their maintainer found a refusal whose tests checked its
+        # exact text while nobody had ever run the command it named. This walks the AST of every
+        # hook and CLI source for refusal sites (non-zero exits, relays like `block(msg)`, `never`
+        # refusers) and requires each to name a way out — a `sisaas` command the BUILT CLI has, the
+        # Write/Edit tool, an env escape the hook reads, a git/npm/node command, a human act — or
+        # carry a `refusal:by-design` marker from a closed vocabulary. The 90 that did neither on
+        # 2026-10-04 were frozen in scripts/refusals-baseline.txt, which only shrinks; on 2026-10-05
+        # it reached zero (BASELINE_CEILING 0), so any new out-of-band refusal fails. Its self-test
+        # (fixtures that must classify exactly) runs first: a ratchet that cannot fail is decoration.
+        # Needs cli/node_modules (the TypeScript parser) and cli/dist, so it runs after the build.
+        run: node scripts/check-refusals.js
+
+      - name: Prompt-size ratchet
+        # gentle-ai v4.5.0 declares a byte ceiling for its orchestrator's core sections and loads the
+        # rest on demand. Here nothing measured it: agents/ss-leader.md reached 55 KB and
+        # agents/ss-reviewer.md 46 KB, read whole on every invocation, each addition reasonable
+        # the day it was made. This records the size of every agents/*.md and skills/**/SKILL.md
+        # in scripts/prompt-size-baseline.txt and fails when one grows past its line (256 B of
+        # tolerance, so a typo fix needs no ceremony); a shrink passes and asks to lower the line;
+        # a new prompt must enter with a size; raising a ceiling is an `allow` line with a reason,
+        # never a quiet edit of the number. Its self-test runs first: a ratchet that cannot fail is
+        # decoration. No build needed — it reads bytes.
+        run: node scripts/check-prompt-size.js
+
+      - name: Named commands exist
+        # The other direction: every `sisaas <verb> [<sub>] [--flag]` that a hook, a CLI message, an
+        # agent, a skill, a process doc or the README tells someone to run must exist as written —
+        # read from the BUILT CLI's help by its Usage line, because commander exits 0 on
+        # `sisaas nope --help`. The first run found 53: `sisaas ask` and `sisaas facts` named bare
+        # (a group prints help and exits 1) in eighteen agents, and `sisaas facts register` in the
+        # README, a command that never existed.
+        run: node scripts/check-named-commands.js
+
+      - name: Refusal journeys
+        # Neither check above proves a named command WORKS. This runs them: blocked → the
+        # continuation extracted from the message text → the original action resolved, for the
+        # shell-write hatch (both shells), the secret guard, the spec freeze, the review budget,
+        # failed receipts, the transition gate, frozen paths and the worktree-junction rule. Its
+        # first run found two dead ends: check-spec-freeze read only `{ stories }`, so with a bare
+        # array `sisaas story start` succeeded and the write was refused again; and readState told
+        # a layout-v2 project to `git checkout -- state.json`, a file that is not there.
+        run: node scripts/check-refusal-journeys.js
+
+      - name: sisaas upgrade preserves evidence and rolls back failed applies
+        # A mid-apply copy failure must restore bytes and remove newly created paths.
+        # It has, twice: 264 evidence ticks on one project, then — after that was "fixed" —
+        # 7 to 0 on the dogfood project (2026-10-05, commit 6ac99b9), because `refresh` decided from
+        # whether EVIDENCE.md existed rather than from whether CHECKPOINTS.md held ticks. Nothing
+        # tested `upgrade` at all, which is how the same loss came back. Runs the built CLI on two
+        # fixture projects: one whose template carries a tick (must survive) and one that is clean
+        # (must still be refreshed — the control that keeps this from passing on a no-op upgrade).
+        run: node scripts/check-upgrade-keeps-evidence.js
+
+      - name: Current template files are in the shipped hash index
+        # Catches template or repo-copy changes that did not regenerate the index.
+        run: node scripts/gen-shipped-hashes.js --check
+
+      - name: sisaas upgrade keeps project edits and retains before-images
+        # Exercises manifest and historical hashes, explicit replacements, retention and dry runs.
+        run: node scripts/check-upgrade-preserves-edits.js
+
+      - name: a reviewed slice supersedes a receipt, and only a reviewed one
+        # build-first reviews slices and seals no receipt for them, so 36 of 39 receipts on
+        # the dogfood project read "modified after approval" over reviewed work (2026-10-07). Both
+        # verifiers (CLI and the standalone one CI runs) now accept an approved review range as a
+        # successor; the controls (later unreviewed commit, dirty tree, passive record) stay broken.
+        run: node scripts/check-receipt-review-successor.js
+
+      - name: a re-seal never silently polices less than the receipt it replaces
+        # Re-sealing AUTH-01 on the dogfood project (2026-10-07) sealed 27 files where the old receipt
+        # had 36; three components the story created were left watched by nobody.
+        run: node scripts/check-reseal-keeps-coverage.js
+
+      - name: Story receipts use an append-only ledger
+        # Seals and concurrent writers preserve history. Retrying a migration keeps each
+        # receipt once, and the verifiers and write guards still protect the evidence.
+        run: node scripts/check-receipts-ledger.js
+
+      - name: E2E — the real Claude Code drives the real hooks (scripted model, zero tokens)
+        # Every hook above is run by piping a crafted event into it; nothing proved Claude Code
+        # itself loads hooks/hooks.json, runs the hook, honours exit 2 and hands the reason back to
+        # the model. This runs the real `claude -p --plugin-dir .` against scripts/e2e/fake-anthropic.js
+        # on 127.0.0.1 (a dummy key, a temp CLAUDE_CONFIG_DIR, HTTPS_PROXY at the fake so nothing
+        # leaves): transition gate, secret read, destructive Bash/PowerShell refused, each with a
+        # control proving the same assertions fail when the hooks are off. PINNED to 2.1.289, the
+        # version whose request shape was measured (one POST /v1/messages?beta=true per turn): a new
+        # Claude Code may change it, and that should be a deliberate bump here, not a red morning.
+        # No SISAAS_E2E_OPTIONAL: a check that skips in CI never runs. Needs cli/dist (the fixture is
+        # made by `sisaas init`), so after the build and before the template is regenerated below.
+        run: |
+          npm i -g @anthropic-ai/claude-code@2.1.289
+          node scripts/check-e2e-claude.js
+
+      - name: copy-template.js reproduces the bundle it ships
+        # cli/template/ is generated from the repo root by copy-template.js, and every
+        # project created by `sisaas init` is a copy of it. If the generator loses a file
+        # — or silently stops copying one — every project from that build ships without
+        # it, which is the recurring failure pattern of this repo.
+        #
+        # This step USED to be `git diff --quiet -- cli/template` after regenerating, and
+        # it could never fail: cli/template is in .gitignore with zero tracked files, so
+        # `git diff` has nothing to compare and exits 0 whatever the directory contains.
+        # Confirmed by corrupting the bundle and running the old command — it passed. That
+        # is the same class as a check that exits 0 having verified nothing, and it sat in
+        # CI claiming to guard the repo's most-repeated mistake.
+        #
+        # So it compares content instead of asking git: generate into a pristine directory,
+        # generate again, and diff the two. What that actually proves is that the generator
+        # is deterministic and complete — which is the property the projects depend on, and
+        # is checkable without tracking a generated tree.
+        run: |
+          bundle_tmp=$(mktemp -d)
+          trap 'rm -rf "$bundle_tmp"' EXIT
+          rm -rf cli/template
+          node cli/scripts/copy-template.js
+          mv cli/template "$bundle_tmp/template"
+          node cli/scripts/copy-template.js
+          if ! diff -r "$bundle_tmp/template" cli/template; then
+            echo "::error::copy-template.js is not deterministic — two runs produced different bundles"
+            exit 1
+          fi
+          # A bundle that is missing the checklist, the hooks or the project checks is not
+          # a bundle. Named explicitly, because "the directory exists" is not the claim.
+          #
+          # Two entries this list USED to demand are absent by DESIGN, and demanding them
+          # made this step fail on a correct bundle: `.claude/agents` (the per-project
+          # roster was deliberately removed — the plugin's roster is the one that runs,
+          # copy-template.js says so where the entry was deleted) and `state.json`
+          # (`init` writes it from the in-memory default; bundling a copy would be a
+          # second source for the same truth). A required-list is itself one of the
+          # parallel lists this repo keeps drifting on.
+          # Layout v2 (2026-08-26): the machinery ships under .sisaas/. This inline
+          # list stays in this workflow so CI and local runs use the same assertion.
+          for required in .sisaas/CHECKPOINTS.md .sisaas/HANDOFF.md .sisaas/process .claude/hooks .claude/settings.json .sisaas/scripts/check-state-claims.js .sisaas/scripts/lib/scope.js; do
+            if [ ! -e "cli/template/$required" ]; then
+              echo "::error::cli/template is missing $required — copy-template.js dropped it"
+              exit 1
+            fi
+          done
+          # The hooks travel: everything in hooks/ except hooks.json (plugin metadata).
+          bundled_hooks=$(ls cli/template/.claude/hooks | wc -l)
+          source_hooks=$(ls hooks | grep -v '^hooks\.json$' | wc -l)
+          if [ "$bundled_hooks" -ne "$source_hooks" ]; then
+            echo "::error::bundle has $bundled_hooks hooks, hooks/ has $source_hooks (minus hooks.json)"
+            exit 1
+          fi
+          echo "cli/template reproduces deterministically · $bundled_hooks hooks bundled"
+
+      # Scratch cleanup must preserve dirty and unregistered repositories.
+      - name: Scratch ledger journeys
+        run: node scripts/check-scratch-ledger.js

@@ -1,0 +1,45 @@
+# Line endings — this repo is developed on both Windows and macOS.
+#
+# Without this file, behaviour depends on each machine's core.autocrlf: Git for
+# Windows sets it to `true` at system level (checkout as CRLF), while macOS and
+# Linux leave it `false`/`input`. Same repo, two different working trees, and
+# spurious whole-file diffs when one machine touches a file the other wrote.
+#
+# .gitattributes is versioned, so it wins on every clone regardless of local config.
+
+* text=auto
+
+# Shell scripts and Python MUST be LF. SiSaaS ships install.sh and generates
+# init.sh, dev.sh, deploy.sh and scripts/canary.sh into every project — a CRLF
+# shebang fails in Linux containers and CI with "bad interpreter: /bin/bash^M".
+*.sh    text eol=lf
+*.py    text eol=lf
+
+# Git hooks carry no extension, so *.sh above does not reach them. The WORKING
+# COPY is what the build bundles into cli/template/ and what hooks/install.sh
+# copies into .git/hooks — so a CRLF checkout on Windows ships a CRLF hook to
+# every generated project, where macOS and Linux CI fail it with
+# "bad interpreter: /bin/bash^M". A pattern without a slash matches any directory.
+pre-commit  text eol=lf
+pre-push    text eol=lf
+commit-msg  text eol=lf
+
+# Keep the rest LF in the working tree too, so hashes and diffs match across
+# machines and the harness's sha256 gate log stays stable.
+*.js    text eol=lf
+*.ts    text eol=lf
+*.json  text eol=lf
+*.md    text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.feature text eol=lf
+
+# Binary — never touch
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.pdf   binary
+*.woff  binary
+*.woff2 binary

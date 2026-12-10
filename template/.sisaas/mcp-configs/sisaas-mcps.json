@@ -1,0 +1,232 @@
+{
+  "_comment": "SiSaaS — MCP server configurations. Copy the servers you need into your project's .mcp.json. Requires API keys in your environment or .env file. Verified with `node scripts/check-mcp-contract.js`, which cross-checks this file against what the phase agents actually declare.",
+  "_how_many": [
+    "Three to six active servers is the working range. Past ten, tool selection degrades.",
+    "",
+    "That limit is about the agent CHOOSING well among many tools — it is no longer",
+    "about context cost. Claude Code loads MCP tool definitions on demand (MCP Tool",
+    "Search / lazy loading) instead of injecting them all at session start, which cut",
+    "that cost by up to ~95%. The old note here said 'keep under 5 (context window",
+    "cost)' and that reason is obsolete; the discipline survives, the reason changed.",
+    "",
+    "So: add a server when a phase genuinely needs it, not because it is cheap now."
+  ],
+  "mcpServers": {
+    "tavily": {
+      "_tier": 1,
+      "_phases": "2",
+      "_purpose": "Web search for market research and competitor intelligence",
+      "command": "npx",
+      "args": [
+        "-y",
+        "tavily-mcp@0.1.4"
+      ],
+      "env": {
+        "TAVILY_API_KEY": "${TAVILY_API_KEY}"
+      },
+      "_replaceable": "PARTIAL. The built-in WebSearch covers a lot of `market`. Tavily wins on content extraction in one call and outside US-only search.",
+      "_cost": "FREE TIER — 1,000 credits/month. Beyond that $30/mo for 4,000, or $0.008/credit pay-as-you-go. `market` alone rarely exhausts it.",
+      "_set": "fixed",
+      "_install_when": "harness-1"
+    },
+    "context7": {
+      "_tier": 1,
+      "_phases": "4",
+      "_purpose": "Live documentation for libraries and frameworks chosen in `architecture`",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@upstash/context7-mcp@latest"
+      ],
+      "env": {
+        "CONTEXT7_API_KEY": "${CONTEXT7_API_KEY}"
+      },
+      "_replaceable": "IRREPLACEABLE. No CLI or built-in tool exposes this data.",
+      "_cost": "FREE TIER — 1,000 API calls/month. NOTE: this was cut ~83% in January 2026 (it used to be ~6,000). A `implementation` with many stories can plausibly exhaust it, and the failure mode is silent degradation to guessing at APIs. Watch it, or accept the paid tier when `implementation` is long.",
+      "_set": "fixed",
+      "_install_when": "harness-1"
+    },
+    "dataforseo": {
+      "_tier": 2,
+      "_phases": "2, 8, 13",
+      "_purpose": "COMPETITOR and market SERP data — positions you do not hold, volumes for keywords you do not rank for, other sites' backlink profiles",
+      "_note": "Demoted from Tier 1 after asking why a paid server was needed when the harness already carries 19 SEO skills. Answer: 14 of them need no external data at all, and `seo-google` covers YOUR OWN site for free — Search Console, CrUX field data, GA4 organic, Indexing API, all from Google directly. Only 3 skills require this server (seo-dataforseo, seo-backlinks, seo-maps), and what they buy is the thing Google will never hand over: data about sites you do not own. Fund it when competitive SEO is a real priority, not at `preflight`.",
+      "command": "npx",
+      "args": [
+        "-y",
+        "dataforseo-mcp-server@latest"
+      ],
+      "env": {
+        "DATAFORSEO_USERNAME": "${DATAFORSEO_USERNAME}",
+        "DATAFORSEO_PASSWORD": "${DATAFORSEO_PASSWORD}"
+      },
+      "_display": "DataForSEO",
+      "_replaceable": "PARTIAL, and the distinction matters. For your own site `seo-google` is free AND better — Google's own field data rather than scraped estimates. Nothing free replaces competitor SERP positions, third-party backlink profiles, or volumes for keywords you do not rank for. Pay for the second, never for the first.",
+      "_cost": "PAID — $50 minimum PREPAID deposit, then ~$0.0006/request. $1 of trial credit on registration. This is the only hard money barrier in the default set: a founder cannot run the SEO parts of phases 2, 8 and 13 without funding an account. Treat it as optional infrastructure, not a prerequisite — the phases have degraded paths.",
+      "_set": "optional-paid",
+      "_install_when": "phase 2 and 8, only when competitive SEO is funded"
+    },
+    "github": {
+      "_tier": 1,
+      "_phases": "0, 11, 14",
+      "_purpose": "Repository management, PRs, issues",
+      "_note": "Was pinned to @modelcontextprotocol/server-github, ARCHIVED since May 2025 — a Tier 1 dependency that could not have worked. GitHub maintains the server itself now (github/github-mcp-server). This is the hosted endpoint; it authenticates over OAuth on first use. For a PAT instead, add: \"headers\": { \"Authorization\": \"Bearer ${GITHUB_TOKEN}\" }. A local Docker image (ghcr.io/github/github-mcp-server) exists if the remote endpoint is not an option.",
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "_match": "strict",
+      "_replaceable": "CONVENIENCE, not a dependency. The gh CLI via Bash does everything this exposes, and ss-preflight already uses it that way. Kept because structured PR and issue calls are genuinely easier in phases 11 and 14 — but this is the first server to drop if the active set needs trimming.",
+      "_cost": "FREE — a GitHub account is all it needs.",
+      "_set": "fixed",
+      "_install_when": "harness-2 + phase 0"
+    },
+    "supabase": {
+      "_tier": 1,
+      "_phases": "11, 12, 13",
+      "_purpose": "Database operations, RLS validation, migrations in the Execution Harness",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@supabase/mcp-server-supabase@latest"
+      ],
+      "env": {
+        "SUPABASE_ACCESS_TOKEN": "${SUPABASE_ACCESS_TOKEN}",
+        "SUPABASE_PROJECT_REF": "${SUPABASE_PROJECT_REF}"
+      },
+      "_match": "strict",
+      "_replaceable": "CONVENIENCE, not a dependency. The Supabase CLI via Bash covers migrations and queries. The MCP is easier for ad-hoc inspection during `implementation`.",
+      "_cost": "FREE — uses the project's own access token. Cost is Supabase itself, decided in `architecture`, not this server.",
+      "_set": "stack-dependent",
+      "_install_when": "phase 11, only if the `architecture` stack uses Supabase"
+    },
+    "playwright": {
+      "_tier": 2,
+      "_phases": "12, 14",
+      "_purpose": "E2E tests, visual QA and canary checks against preview and production URLs",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest"
+      ],
+      "_match": "strict",
+      "_replaceable": "CONVENIENCE, not a dependency. Running the Playwright CLI via Bash is how the suite executes in CI regardless. The MCP earns its place for interactive exploration and debugging a failing flow, not for executing tests.",
+      "_cost": "FREE — open source, no account.",
+      "_set": "fixed",
+      "_install_when": "harness-2"
+    },
+    "sentry": {
+      "_tier": 2,
+      "_phases": "14, 16",
+      "_purpose": "Read production errors and issue detail after launch",
+      "_note": "The observability stack in the docs (PostHog + Sentry) named Sentry from the start and no MCP existed for it here. Official hosted server, OAuth on first connect. Activate at `deploy`, not before — there is nothing to read until something is deployed.",
+      "type": "http",
+      "url": "https://mcp.sentry.dev/mcp",
+      "_match": "strict",
+      "_replaceable": "PARTIAL. Their CLIs and REST APIs work via Bash; the MCP saves the parsing.",
+      "_cost": "FREE TIER — 5,000 errors/month, 1 user, 30-day retention on the Developer plan. Enough for a launch; paid tiers start at $26/mo.",
+      "_set": "fixed",
+      "_install_when": "harness-2"
+    },
+    "posthog": {
+      "_tier": 2,
+      "_phases": "16",
+      "_purpose": "Query funnels, retention and web vitals; manage feature flags",
+      "_note": "The other half of the observability stack. `posthog-instrumentation` has been a declared skill for phases 11 and 16 since before this file existed, and Sentry was added here without it — an asymmetry with no reason behind it. `growth` in particular is supposed to verify what is actually being tracked before proposing metrics; without this it asks the founder to check by hand. Scoped to `growth` only: instrumentation in `implementation` is the posthog-instrumentation SKILL writing tracking code, which needs no server. Claiming phase 11 here would be the same aspirational _phases this check exists to catch.",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@posthog/mcp-server@latest"
+      ],
+      "env": {
+        "POSTHOG_API_KEY": "${POSTHOG_API_KEY}",
+        "POSTHOG_HOST": "${POSTHOG_HOST}"
+      },
+      "_match": "strict",
+      "_replaceable": "PARTIAL. Their CLIs and REST APIs work via Bash; the MCP saves the parsing.",
+      "_cost": "FREE TIER — 1,000,000 events/month, plus session replays and error tracking. The most generous of the set by a wide margin; a launched MVP is unlikely to reach it.",
+      "_set": "fixed",
+      "_install_when": "harness-2"
+    },
+    "semgrep": {
+      "_tier": 2,
+      "_phases": "13",
+      "_purpose": "Static analysis — SAST, vulnerable dependencies and leaked secrets, 5,000+ rules",
+      "_note": "The most consequential gap this audit found. `security`'s entire job is finding vulnerabilities, and it did it with `security-review` — a skill that reads code — plus `agent-browser`. That is probabilistic compliance in the one phase where a deterministic scanner exists, which is the exact inversion of this harness's own founding rule (CATEDRA §66, §70). Semgrep does not replace the review: a scanner finds known patterns, a reviewer finds the wrong ones. Run both, and treat a clean scan as a floor rather than a result.",
+      "command": "uvx",
+      "args": [
+        "semgrep-mcp"
+      ],
+      "env": {
+        "SEMGREP_APP_TOKEN": "${SEMGREP_APP_TOKEN}"
+      },
+      "_match": "strict",
+      "_replaceable": "The CLI is the one that counts — it runs in .github/workflows/sisaas-gates.yml and blocks the merge whether or not an agent invokes anything. This MCP is for investigating a finding afterwards. A scan that only happens when an agent chooses to ask for it is the probabilistic compliance this harness replaces.",
+      "_cost": "FREE — the CLI and the community rule registry are open source. Only the hosted AppSec platform is paid, and neither the CI step nor this server needs it.",
+      "_set": "fixed",
+      "_install_when": "harness-2"
+    }
+  },
+  "conditional": {
+    "_doc": "NOT part of the default set. Each is activated only when its condition holds — the same rule the skills manifest uses. Adding one without its condition costs tool-selection quality for a capability the project will never call.",
+    "figma": {
+      "_when": "The founder arrives with an existing brand or design system in Figma (typically project_source: existing). Do NOT add it for a project whose brand `design` is creating.",
+      "_phases": "4.5",
+      "_purpose": "Read design tokens, components, constraints and layer structure as structured data",
+      "_note": "Deliberately narrow. 'Figma-to-code' is permanently out of SiSaaS scope and that decision stands — generating implementation from a design file is not what this does. What it does is let `design` read a brand that ALREADY EXISTS instead of rebuilding tokens from scratch and quietly diverging from it. With no existing Figma, the phase's own pipeline (tokens with measured contrast ratios, component inventory, 9 mandatory states) is the better path. Requires the Figma desktop app running locally with its MCP server enabled.",
+      "type": "http",
+      "url": "http://127.0.0.1:3845/mcp",
+      "_match": "strict",
+      "_replaceable": "IRREPLACEABLE for its case — it is the Figma desktop app own local server.",
+      "_cost": "PAID — requires a Dev or Full seat on a paid Figma plan (Professional, Organization or Enterprise). NOT available on Figma Free. Since this server only exists for the case where the founder ALREADY has a design system in Figma, they almost certainly already have the seat — but confirm before promising the capability.",
+      "_set": "optional-paid",
+      "_install_when": "phase 4.5, only when the founder already has a design system in Figma AND a paid seat"
+    }
+  },
+  "removed": {
+    "_doc": "Deliberately dropped. Do not re-add without a phase agent that declares it.",
+    "sequential-thinking": "Removed 2026-08-05. Configured for phases 3, 4 and 9 and referenced by NO agent — the `_phases` field was aspirational. It also predates extended thinking being native to the model, which covers multi-step reasoning without a tool call and without occupying a server slot. The upstream server is still maintained; this is a fit decision, not a deprecation. Re-add only if a phase agent explicitly declares it."
+  },
+  "considered": {
+    "_doc": "Evaluated against a specific phase and NOT adopted. Recorded so the same evaluation is not redone every six months — and so the reason is visible if the trade-off changes.",
+    "chrome-devtools": "`testing` records LCP, CLS and INP via `sisaas perf-baseline`, and this server measures exactly those. Not adopted because Playwright is already active in `testing` and can measure web vitals in-page: a second browser-driving server would add tool-selection ambiguity for a capability already present. Revisit if `testing`'s numbers turn out to be unreliable in practice — that would be evidence, and this decision was made without any.",
+    "linear-jira": "`backlog` produces the backlog. Deliberately NOT wired to an issue tracker: `backlog.md` plus `specs/feature_list.json` are the single source of truth, and syncing to an external tracker would create the second editable copy this project has been bitten by four times (CATEDRA §69). Export at handoff if a client needs it; do not sync.",
+    "firecrawl": "Dropped 2026-08-05, then properly replaced. Jina Reader does the same job for free with no install, no API key and no account: WebFetch https://r.jina.ai/<url> returns clean markdown. Verified working with plain WebFetch and no credentials. The escalation for phases 2 and 7 is now WebFetch → r.jina.ai → agent-browser → Known Gaps.",
+    "crawl4ai": "Evaluated as the Firecrawl replacement (Apache-2.0, free, wraps Playwright, generates markdown, well maintained). Re-checked 2026-08-07: the original reason — 'needs a Python install' — is no longer true. There is an official Docker image (unclecode/crawl4ai) with a REST API and an MCP server that connects to Claude Code directly, so no Python runtime is involved. The decision still stands, but on the accurate reason: it needs a CONTAINER runtime running and kept alive, and the WebFetch → Jina Reader → agent-browser chain covers what phases 2 and 7 do at zero install. Reach for it if a PROJECT makes crawling at volume central — that is a `architecture` stack decision, not a harness default."
+  },
+  "_setup_instructions": [
+    "1. Copy the servers you need into your project's .mcp.json (create it if absent).",
+    "2. Check `claude mcp list` first — a server already declared at user scope does NOT need re-declaring here; two definitions for one name is how they conflict.",
+    "3. Skip anything listed in state.json.skipped_tools.",
+    "4. Add API keys to .env — never commit it.",
+    "5. Restart Claude Code. MCP servers connect at session start; they do not hot-reload.",
+    "6. Run /mcp to confirm each shows as connected, then ss-preflight to validate.",
+    "7. Run `node scripts/check-mcp-contract.js` after editing this file or any agent's MCP references."
+  ],
+  "user_scope": {
+    "_doc": "Connectors that may ALREADY be available to the founder in Claude at user scope (Notion, Google Drive, Gmail, Calendar, Stripe, WordPress and others). Do NOT declare these in a project's .mcp.json — ss-preflight's dedup rule applies: two definitions for one server name is how they conflict. They cost the project nothing, so the question is not whether to add them but whether a phase should USE them when present.",
+    "google-drive": "`intake`. The founder's deck, old PRD and notes usually live in Drive, and the intake currently makes them download and hand over files it could read directly. Check availability at `intake` Step 0a; if absent, the existing path (native PDF and image reading) still works.",
+    "notion": "intake and delivery. `intake`: an exported or live Notion workspace is common founder material. `delivery`: Client Handoff.md is Markdown precisely so it can be pasted into Notion — with the connector present that stops being a manual step. Originally recorded here as 'not adopted' on the reasoning that an always-on server was a poor trade for one manual paste. That reasoning assumed it had to be DECLARED. At user scope it costs the project nothing, so the trade never existed.",
+    "stripe": "`implementation`, when payments are in scope. `stripe-payments` is already a conditional skill; the connector complements it by reading real products, prices and webhook state instead of assuming them."
+  },
+  "_cost_summary": [
+    "SiSaaS runs at $0 for everything except SEO data.",
+    "",
+    "Free outright: github, supabase, playwright, semgrep.",
+    "Free tier sufficient in practice: posthog (1M events), sentry (5k errors),",
+    "tavily (1k credits). Watch context7 — its free tier was cut ~83% in Jan 2026",
+    "to 1,000 calls/month.",
+    "",
+    "Costs real money: dataforseo ($50 minimum prepaid) and figma (paid seat).",
+    "",
+    "Those two being the paid ones is not a coincidence — they are also the two",
+    "marked IRREPLACEABLE. What you pay for is proprietary data no CLI exposes.",
+    "Everything replaceable by a Bash tool is free, which is the same fact stated",
+    "the other way around."
+  ],
+  "_sets": {
+    "_doc": "The axis that matters is not tier — it is WHEN a server gets installed and WHETHER it costs money. See docs/process/tooling-by-phase.md for the full phase matrix.",
+    "fixed": "Free, or a recurring free tier a real project stays inside. Installed without asking — harness-1 ones at `preflight`, harness-2 ones at the Transition Gate.",
+    "stack-dependent": "Cannot be known before `architecture` decides the stack. Installed at the start of `implementation`, alongside the conditional skills, after the discovery step.",
+    "optional-paid": "Costs money. NOT installed by default, and never assumed. Presented with its price when its phase arrives; every phase that would use one has a degraded path, and taking it is a recorded decision rather than a failure.",
+    "excluded": "No recurring free tier at all. A trial credit is a sample, not a tier. DataForSEO sits here on the cost rule and is kept documented only because nothing free replaces competitor SERP data — which is precisely what a founder needs to know before deciding."
+  }
+}

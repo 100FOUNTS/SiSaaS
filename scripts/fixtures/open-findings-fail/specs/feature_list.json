@@ -1,0 +1,29 @@
+[
+  {
+    "id": "DONE-01",
+    "status": "done",
+    "title": "una historia cerrada que dejo un hallazgo apuntando a si misma",
+    "open_findings": [
+      {
+        "what": "el detector acepta un comentario muerto como prueba de respaldo",
+        "covered_by": "DONE-01"
+      }
+    ]
+  },
+  {
+    "id": "LIVE-02",
+    "status": "pending",
+    "title": "la historia que si esta viva"
+  },
+  {
+    "id": "OK-03",
+    "status": "done",
+    "title": "un hallazgo bien encolado, que NO debe fallar",
+    "open_findings": [
+      {
+        "what": "el escaner se equivoca con un regex despues de un parentesis de cierre",
+        "covered_by": "LIVE-02"
+      }
+    ]
+  }
+]
