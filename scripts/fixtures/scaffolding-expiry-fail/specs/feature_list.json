@@ -1,0 +1,7 @@
+{
+  "project": "scaffolding-expiry-fail",
+  "stories": [
+    { "id": "UI-01", "title": "Builds the profile screen ahead of the data", "status": "done" },
+    { "id": "UI-02", "title": "Retires the fabricated user", "status": "backlog" }
+  ]
+}

@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>SiSaaS · panel</title>
+<style>
+:root {
+  --bg: #f6f6f3; --surface: #ffffff; --surface-2: #efefea; --line: #d9d9d1; --text: #1d1d1b; --muted: #61615a;
+  --accent: #1f4fd8; --accent-ink: #ffffff;
+  --working: #1f4fd8; --checking: #8a5a00; --ready: #1b7a3a; --needs: #c4160f;
+  --working-bg: #e5ecff; --checking-bg: #fff1d1; --ready-bg: #def3e4; --needs-bg: #c4160f;
+  --warn-bg: #fff4d6; --err-bg: #fde8e6; --err: #a3120c;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16171a; --surface: #1e2024; --surface-2: #272a30; --line: #363a42; --text: #e8e8e4; --muted: #a0a29a;
+    --accent: #7ea2ff; --accent-ink: #0d1530;
+    --working: #8fb0ff; --checking: #f0c15a; --ready: #6fd38c; --needs: #ff6b60;
+    --working-bg: #1b2a52; --checking-bg: #43330c; --ready-bg: #173a24; --needs-bg: #d62a21;
+    --warn-bg: #3a3010; --err-bg: #3d1a18; --err: #ff9a92;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--sans); }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px 48px; }
+
+header { padding: 16px 0 0; }
+.topline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; justify-content: space-between; }
+h1 { font-size: 18px; margin: 0; font-weight: 650; letter-spacing: .01em; }
+h1 .brand { color: var(--muted); font-weight: 500; }
+.tabs { display: flex; gap: 4px; }
+.tab { background: none; border: 1px solid transparent; border-bottom: 3px solid transparent; padding: 6px 12px; cursor: pointer; color: var(--muted); border-radius: 6px 6px 0 0; }
+.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 650; }
+.tab:hover { background: var(--surface-2); }
+
+.status { margin-top: 12px; display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.status.needs { border: 2px solid var(--needs); }
+.badge { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .05em; font-size: 13px; white-space: nowrap; border: 1px solid transparent; }
+.badge::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.badge.working { color: var(--working); background: var(--working-bg); }
+.badge.checking { color: var(--checking); background: var(--checking-bg); }
+.badge.ready { color: var(--ready); background: var(--ready-bg); }
+.badge.needs { color: #fff; background: var(--needs-bg); font-size: 14px; padding: 5px 14px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--needs-bg) 25%, transparent); }
+.badge.unknown { color: var(--muted); background: var(--surface-2); }
+.status-body { flex: 1 1 260px; min-width: 0; }
+.status-body ul { margin: 0; padding-left: 18px; }
+.status-body li { margin: 2px 0; }
+.next { margin-top: 6px; color: var(--muted); font-size: 13px; }
+code, .code { font-family: var(--mono); font-size: .92em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; word-break: break-word; }
+
+.banner { margin: 12px 0 0; padding: 8px 12px; border-radius: 6px; background: var(--err-bg); color: var(--err); border: 1px solid var(--err); }
+.banner:empty, .err:empty { display: none; }
+.err { margin: 8px 0 0; padding: 6px 10px; border-radius: 6px; background: var(--err-bg); color: var(--err); font-size: 14px; }
+
+.rail { margin: 16px 0 4px; display: flex; flex-wrap: wrap; gap: 4px 0; align-items: center; list-style: none; padding: 0; font-size: 13px; }
+.rail li { display: inline-flex; align-items: center; color: var(--muted); }
+.rail li + li::before { content: ""; width: 14px; height: 2px; background: var(--line); margin: 0 4px; }
+.rail .step { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+.rail .done .step { color: var(--ready); border-color: var(--ready); }
+.rail .current .step { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 650; }
+.rail-meta { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+
+.viab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0; font-size: 14px; }
+.meter { position: relative; width: 200px; height: 10px; background: var(--surface-2); border-radius: 5px; overflow: hidden; border: 1px solid var(--line); }
+.meter > span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+.meter > i { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text); }
+
+section.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin: 16px 0; }
+h2 { font-size: 15px; margin: 0 0 10px; font-weight: 650; }
+h2 .count { color: var(--muted); font-weight: 500; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+footer { margin-top: 24px; }
+footer a { color: var(--accent); }
+
+.docs { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; }
+.doclist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.doclist button { width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 6px; padding: 6px 8px; cursor: pointer; }
+.doclist button:hover { background: var(--surface-2); }
+.doclist button[aria-current="true"] { background: var(--surface-2); border-color: var(--line); font-weight: 650; }
+.doclist .ph { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+.reader { min-width: 0; }
+.reader h3 { margin: 0 0 8px; font-size: 14px; color: var(--muted); font-weight: 600; word-break: break-all; }
+.para { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; padding: 4px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+.para .body { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.para .body.heading { font-weight: 700; }
+.para .body.h1 { font-size: 1.35em; } .para .body.h2 { font-size: 1.2em; } .para .body.h3 { font-size: 1.08em; }
+.para pre.body { font-family: var(--mono); font-size: 13px; background: var(--surface-2); padding: 8px; border-radius: 6px; overflow-x: auto; white-space: pre; }
+.para ul.body { margin: 0; padding-left: 20px; white-space: normal; }
+.cbtn { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; font-size: 12px; cursor: pointer; color: var(--muted); white-space: nowrap; }
+.cbtn:hover, .cbtn[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
+.cbtn.has { color: var(--accent); border-color: var(--accent); font-weight: 650; }
+.cbox { grid-column: 1 / -1; background: var(--surface-2); border-radius: 6px; padding: 10px; margin: 4px 0 6px; }
+.comment { padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.comment:last-of-type { border-bottom: 0; }
+.comment .meta { color: var(--muted); font-size: 12px; }
+.comment .txt { white-space: pre-wrap; overflow-wrap: anywhere; }
+details.resolved { margin: 6px 0; color: var(--muted); font-size: 13px; }
+details.resolved summary { cursor: pointer; }
+details.resolved .comment .txt { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+
+textarea, input[type="text"] { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+textarea { min-height: 60px; resize: vertical; }
+.btn { background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent); border-radius: 6px; padding: 6px 14px; cursor: pointer; font-weight: 600; }
+.btn.secondary { background: none; color: var(--text); border-color: var(--line); }
+.btn.danger { background: none; color: var(--err); border-color: var(--err); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+
+.q { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.q:last-child { border-bottom: 0; }
+.q .title { font-weight: 650; }
+.q .body { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; }
+.q .found { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.q .age { color: var(--muted); font-size: 12px; }
+
+.gate { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.gate:last-child { border-bottom: 0; }
+.gate h3 { margin: 0 0 6px; font-size: 15px; }
+.tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--needs); color: var(--needs); margin-left: 6px; font-weight: 600; }
+.blockers { background: var(--warn-bg); border-radius: 6px; padding: 8px 12px 8px 28px; margin: 8px 0; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 8px; }
+.fields label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 2px; }
+.notice { background: var(--surface-2); border-radius: 6px; padding: 10px 12px; }
+input.code-in { font-family: var(--mono); letter-spacing: .25em; text-transform: uppercase; }
+
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pill { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--surface-2); }
+.pill.bad { background: var(--err-bg); color: var(--err); }
+.pill.good { background: var(--ready-bg); color: var(--ready); }
+.pill.live { background: var(--working-bg); color: var(--working); }
+ul.log { list-style: none; padding: 0; margin: 0; }
+ul.log li { padding: 5px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+ul.log li:last-child { border-bottom: 0; }
+ul.log .ts { color: var(--muted); font-family: var(--mono); font-size: 12px; margin-right: 8px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .docs { grid-template-columns: 1fr; }
+  .doclist { flex-direction: row; flex-wrap: wrap; }
+  .doclist button { width: auto; border-color: var(--line); }
+  .meter { width: 140px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="topline">
+      <h1><span class="brand">SiSaaS</span> · <span id="project">…</span></h1>
+      <div class="tabs" role="tablist" aria-label="Harness">
+        <button class="tab" role="tab" id="tab-strategy" aria-controls="pane-strategy" aria-selected="true" data-tab="strategy">Estrategia</button>
+        <button class="tab" role="tab" id="tab-build" aria-controls="pane-build" aria-selected="false" tabindex="-1" data-tab="build">Construcción</button>
+      </div>
+    </div>
+    <div id="status" class="status" aria-live="polite"></div>
+    <div id="banner" class="banner" role="alert"></div>
+  </header>
+
+  <main>
+    <div id="pane-strategy" role="tabpanel" aria-labelledby="tab-strategy">
+      <ol id="rail" class="rail" aria-label="Fases"></ol>
+      <p id="rail-meta" class="rail-meta"></p>
+      <div id="viab"></div>
+
+      <section class="card" aria-labelledby="h-docs">
+        <h2 id="h-docs">Documentos</h2>
+        <div id="docs-err" class="err" role="alert"></div>
+        <div class="docs">
+          <ul id="doclist" class="doclist" aria-label="Lista de documentos"></ul>
+          <div id="reader" class="reader" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h-q">
+        <h2 id="h-q">Preguntas pendientes <span id="q-count" class="count"></span></h2>
+        <div id="q-err" class="err" role="alert"></div>
+        <div id="questions"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-g">
+        <h2 id="h-g">Firma <span id="g-count" class="count"></span></h2>
+        <div id="g-err" class="err" role="alert"></div>
+        <div id="gates"></div>
+      </section>
+    </div>
+
+    <div id="pane-build" role="tabpanel" aria-labelledby="tab-build" hidden>
+      <p class="muted small">Sólo lectura. Para trabajar en una historia, usá Claude Code en la terminal.</p>
+      <div id="b-err" class="err" role="alert"></div>
+      <section class="card" aria-labelledby="h-stories">
+        <h2 id="h-stories">Historias <span id="b-count" class="count"></span></h2>
+        <div id="stories"></div>
+      </section>
+      <section class="card" aria-labelledby="h-guards">
+        <h2 id="h-guards">Guardas que dispararon (últimas)</h2>
+        <div id="guards"></div>
+      </section>
+      <section class="card" aria-labelledby="h-deleg">
+        <h2 id="h-deleg">Delegaciones recientes</h2>
+        <div id="delegs"></div>
+      </section>
+    </div>
+  </main>
+  <footer id="support" class="muted small" hidden>
+    SiSaaS es gratis y de código abierto. ¿Te sirvió?
+    <a id="support-link" target="_blank" rel="noopener noreferrer">Apoyá el proyecto</a>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- token ----------
+  var TOKEN = null;
+  try {
+    var params = new URLSearchParams(location.search);
+    var t = params.get('t');
+    if (t) {
+      sessionStorage.setItem('sisaas.token', t);
+      params.delete('t');
+      var q = params.toString();
+      history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+    }
+    TOKEN = sessionStorage.getItem('sisaas.token');
+  } catch (e) { /* storage blocked: TOKEN stays null */ }
+
+  // ---------- helpers ----------
+  var $ = function (id) { return document.getElementById(id); };
+
+  // Build DOM without innerHTML: server data only ever reaches textContent.
+  function h(tag, props) {
+    var el = document.createElement(tag);
+    props = props || {};
+    for (var k in props) {
+      if (!Object.prototype.hasOwnProperty.call(props, k)) continue;
+      var v = props[k];
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = String(v);
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : String(v));
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c === null || c === undefined || c === false) continue;
+      el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+    return el;
+  }
+  function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+  function setErr(id, msg) { $(id).textContent = msg || ''; }
+
+  function api(method, path, body) {
+    var headers = { 'X-SiSaaS-Token': TOKEN || '' };
+    var opts = { method: method, headers: headers, cache: 'no-store' };
+    if (body !== undefined) { headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+    return fetch(path, opts).then(function (res) {
+      return res.text().then(function (txt) {
+        var data = null;
+        try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+        if (!res.ok) {
+          var msg = data && typeof data.error === 'string' ? data.error : null;
+          if (res.status === 401) msg = msg || 'Sesión no válida. Abrí el enlace que imprimió sisaas panel.';
+          throw new Error(msg || 'Error inesperado del panel (' + res.status + ').');
+        }
+        return data;
+      });
+    }, function () {
+      throw new Error('No se pudo conectar con el panel. ¿Sigue corriendo sisaas panel en la terminal?');
+    });
+  }
+
+  function fmtTs(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return String(ts);
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+  // ---------- state ----------
+  var S = {
+    tab: 'strategy', status: null, docs: [], docPath: null, doc: null, openParas: {},
+    drafts: {}, qSig: null, gSig: null, gates: null, questions: null,
+    gateInputs: {}, busy: {}
+  };
+
+  // ---------- status header ----------
+  var STATE_MAP = {
+    'Working': { cls: 'working', label: 'trabajando' },
+    'Checking': { cls: 'checking', label: 'revisando' },
+    'Ready': { cls: 'ready', label: 'listo' },
+    'Needs your decision': { cls: 'needs', label: 'te necesita' }
+  };
+  var KIND_LABEL = { question: 'pregunta', gate: 'gate', story: 'historia', review: 'revisión', guard: 'guarda' };
+
+  function renderStatus() {
+    var st = S.status;
+    var box = $('status');
+    clear(box);
+    if (!st) return;
+    $('project').textContent = st.project || '—';
+    var m = STATE_MAP[st.state] || { cls: 'unknown', label: String(st.state || 'desconocido') };
+    box.className = 'status' + (m.cls === 'needs' ? ' needs' : '');
+    var body = h('div', { class: 'status-body' });
+    var why = Array.isArray(st.why) ? st.why : [];
+    var needs = Array.isArray(st.needs_you) ? st.needs_you : [];
+    if (needs.length) {
+      var ul = h('ul');
+      needs.forEach(function (n) {
+        var kind = KIND_LABEL[n.kind] || n.kind || '';
+        ul.appendChild(h('li', {}, kind ? h('strong', { text: kind + ': ' }) : null, String(n.summary || '')));
+      });
+      body.appendChild(ul);
+    } else if (why.length) {
+      var ul2 = h('ul');
+      why.forEach(function (w) { ul2.appendChild(h('li', { text: w })); });
+      body.appendChild(ul2);
+    }
+    if (needs.length && why.length) {
+      var ul3 = h('ul', { class: 'muted small' });
+      why.forEach(function (w) { ul3.appendChild(h('li', { text: w })); });
+      body.appendChild(ul3);
+    }
+    if (st.next) body.appendChild(h('div', { class: 'next' }, 'Siguiente: ', h('code', { text: st.next })));
+    box.appendChild(h('span', { class: 'badge ' + m.cls, text: m.label }));
+    box.appendChild(body);
+    renderRail();
+    renderViability();
+  }
+
+  function renderRail() {
+    var st = S.status; var rail = $('rail');
+    clear(rail);
+    if (!st) return;
+    // Phases come from the documents' own phase field (the server owns the phase list); never hard-coded here.
+    var seen = []; S.docs.forEach(function (d) { if (d.phase && seen.indexOf(d.phase) < 0) seen.push(d.phase); });
+    var cur = st.phase;
+    if (cur && seen.indexOf(cur) < 0) seen.push(cur);
+    var ci = seen.indexOf(cur);
+    seen.forEach(function (p, i) {
+      var cls = i < ci ? 'done' : (i === ci ? 'current' : '');
+      var step = h('span', { class: 'step', text: (i < ci ? '✓ ' : '') + p });
+      if (i === ci) step.setAttribute('aria-current', 'step');
+      rail.appendChild(h('li', { class: cls }, step));
+    });
+    var harness = st.harness === 'build' ? 'construcción' : (st.harness === 'strategy' ? 'estrategia' : '');
+    $('rail-meta').textContent = (cur ? 'Fase actual: ' + cur : '') + (harness ? ' · harness de ' + harness : '');
+  }
+
+  function renderViability() {
+    var box = $('viab'); clear(box);
+    var st = S.status; if (!st) return;
+    // The contract does not name a viability field; accept the shapes status may plausibly carry.
+    var v = st.viability !== undefined ? st.viability : st.viability_score;
+    var score = null, thr = null;
+    if (typeof v === 'number') score = v;
+    else if (v && typeof v === 'object') { score = typeof v.score === 'number' ? v.score : null; thr = typeof v.threshold === 'number' ? v.threshold : null; }
+    if (thr === null && typeof st.viability_threshold === 'number') thr = st.viability_threshold;
+    if (score === null) return;
+    var pct = Math.max(0, Math.min(100, score));
+    var meter = h('div', { class: 'meter', role: 'img', 'aria-label': 'Viabilidad ' + score + ' de 100' }, h('span', { style: 'width:' + pct + '%' }));
+    if (thr !== null) meter.appendChild(h('i', { style: 'left:' + Math.max(0, Math.min(100, thr)) + '%', title: 'umbral ' + thr }));
+    box.appendChild(h('div', { class: 'viab' },
+      h('strong', { text: 'Viabilidad:' }), h('span', { text: score + ' / ' + (thr !== null ? thr + ' (umbral)' : '100') }), meter));
+  }
+
+  // ---------- tabs ----------
+  function selectTab(name, focus) {
+    S.tab = name;
+    ['strategy', 'build'].forEach(function (n) {
+      var on = n === name;
+      var tb = $('tab-' + n);
+      tb.setAttribute('aria-selected', on ? 'true' : 'false');
+      tb.tabIndex = on ? 0 : -1;
+      $('pane-' + n).hidden = !on;
+      if (on && focus) tb.focus();
+    });
+    if (name === 'build') loadBuild();
+  }
+  document.querySelectorAll('.tab').forEach(function (b) {
+    b.addEventListener('click', function () { selectTab(b.getAttribute('data-tab')); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') {
+        e.preventDefault();
+        selectTab(S.tab === 'strategy' ? 'build' : 'strategy', true);
+      }
+    });
+  });
+
+  // ---------- documents ----------
+  function loadDocs() {
+    return api('GET', '/api/docs').then(function (r) {
+      S.docs = (r && r.docs) || [];
+      setErr('docs-err', '');
+      renderDocList(); renderRail();
+      if (!S.docPath && S.docs.length) {
+        var cur = S.status && S.status.phase;
+        var first = S.docs.filter(function (d) { return d.phase === cur; })[0] || S.docs[0];
+        return openDoc(first.path);
+      }
+      if (S.docPath) return openDoc(S.docPath, true);
+    }).catch(function (e) { setErr('docs-err', e.message); });
+  }
+
+  function renderDocList() {
+    var ul = $('doclist'); clear(ul);
+    if (!S.docs.length) { ul.appendChild(h('li', { class: 'muted small', text: 'Todavía no hay documentos.' })); return; }
+    S.docs.forEach(function (d) {
+      var b = h('button', { type: 'button', onclick: function () { openDoc(d.path); } },
+        d.title || d.path, h('span', { class: 'ph', text: (d.phase ? d.phase + ' · ' : '') + d.path }));
+      if (d.path === S.docPath) b.setAttribute('aria-current', 'true');
+      ul.appendChild(h('li', {}, b));
+    });
+  }
+
+  function openDoc(path, keepState) {
+    if (!keepState) S.openParas = {};
+    S.docPath = path;
+    renderDocList();
+    return api('GET', '/api/doc?path=' + encodeURIComponent(path)).then(function (d) {
+      if (S.docPath !== path) return;
+      S.doc = d; setErr('docs-err', ''); renderDoc();
+    }).catch(function (e) { setErr('docs-err', e.message); });
+  }
+
+  function renderDoc() {
+    var box = $('reader'); clear(box);
+    var d = S.doc; if (!d) return;
+    box.appendChild(h('h3', { text: d.path || S.docPath }));
+    var byPara = {};
+    (d.comments || []).forEach(function (c) { (byPara[c.paragraph_id] = byPara[c.paragraph_id] || []).push(c); });
+    (d.paragraphs || []).forEach(function (p) {
+      var cs = byPara[p.id] || [];
+      var open = cs.filter(function (c) { return !c.resolved; });
+      var isOpen = !!S.openParas[p.id];
+      var btn = h('button', {
+        type: 'button', class: 'cbtn' + (open.length ? ' has' : ''), 'aria-expanded': isOpen ? 'true' : 'false',
+        'aria-label': open.length ? plural(open.length, 'comentario abierto', 'comentarios abiertos') + ' en este párrafo' : 'Comentar este párrafo',
+        text: open.length ? 'Comentarios (' + open.length + ')' : 'Comentar +',
+        onclick: function () { S.openParas[p.id] = !S.openParas[p.id]; renderDoc(); }
+      });
+      var row = h('div', { class: 'para' }, paraBody(p), btn);
+      if (isOpen) row.appendChild(commentBox(p, cs));
+      box.appendChild(row);
+    });
+    if (!(d.paragraphs || []).length) box.appendChild(h('p', { class: 'muted', text: 'El documento está vacío.' }));
+  }
+
+  function paraBody(p) {
+    var text = String(p.text == null ? '' : p.text);
+    if (p.kind === 'heading') {
+      var lvl = Math.max(1, Math.min(6, parseInt(p.level, 10) || 2));
+      return h('div', { class: 'body heading h' + Math.min(lvl, 3), role: 'heading', 'aria-level': lvl, text: text });
+    }
+    if (p.kind === 'code' || p.kind === 'table') return h('pre', { class: 'body', text: text });
+    if (p.kind === 'list') {
+      var ul = h('ul', { class: 'body' });
+      text.split('\n').forEach(function (l) { if (l.trim()) ul.appendChild(h('li', { text: l.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '') })); });
+      return ul;
+    }
+    return h('div', { class: 'body', text: text });
+  }
+
+  function commentView(c) {
+    var meta = (c.author || '') + (c.ts ? ' · ' + fmtTs(c.ts) : '');
+    var el = h('div', { class: 'comment' }, h('div', { class: 'meta', text: meta }), h('div', { class: 'txt', text: c.text }));
+    if (!c.resolved) {
+      el.appendChild(h('button', { type: 'button', class: 'btn secondary', style: 'margin-top:4px;padding:2px 10px;font-size:13px',
+        text: 'Resolver', onclick: function (e) { resolveComment(c.id, e.currentTarget); } }));
+    }
+    return el;
+  }
+
+  function commentBox(p, cs) {
+    var open = cs.filter(function (c) { return !c.resolved; });
+    var done = cs.filter(function (c) { return c.resolved; });
+    var box = h('div', { class: 'cbox' });
+    open.forEach(function (c) { box.appendChild(commentView(c)); });
+    if (done.length) {
+      var det = h('details', { class: 'resolved' }, h('summary', { text: plural(done.length, 'comentario resuelto', 'comentarios resueltos') }));
+      done.forEach(function (c) { det.appendChild(commentView(c)); });
+      box.appendChild(det);
+    }
+    var ta = h('textarea', { 'aria-label': 'Nuevo comentario', placeholder: 'Escribí un comentario para este párrafo…' });
+    var err = h('div', { class: 'err', role: 'alert' });
+    var send = h('button', { type: 'button', class: 'btn', text: 'Comentar', onclick: function () {
+      var text = ta.value.trim();
+      if (!text) { err.textContent = 'Escribí algo antes de comentar.'; return; }
+      send.disabled = true; err.textContent = '';
+      api('POST', '/api/comment', { path: S.docPath, paragraph_id: p.id, text: text }).then(function () {
+        return openDoc(S.docPath, true);
+      }).catch(function (e) { err.textContent = e.message; send.disabled = false; });
+    } });
+    box.appendChild(ta); box.appendChild(h('div', { class: 'row' }, send)); box.appendChild(err);
+    return box;
+  }
+
+  function resolveComment(id, btn) {
+    btn.disabled = true;
+    api('POST', '/api/comment/resolve', { id: id }).then(function () { return openDoc(S.docPath, true); })
+      .catch(function (e) { setErr('docs-err', e.message); btn.disabled = false; });
+  }
+
+  // ---------- questions ----------
+  function loadQuestions(force) {
+    return api('GET', '/api/questions').then(function (r) {
+      var qs = (r && r.questions) || [];
+      var sig = JSON.stringify(qs.map(function (x) { return x.id; }));
+      setErr('q-err', '');
+      if (force || sig !== S.qSig) { S.qSig = sig; S.questions = qs; renderQuestions(); }
+    }).catch(function (e) { setErr('q-err', e.message); });
+  }
+
+  function renderQuestions() {
+    var box = $('questions'); clear(box);
+    var qs = S.questions || [];
+    $('q-count').textContent = '(' + qs.length + ')';
+    if (!qs.length) { box.appendChild(h('p', { class: 'muted', text: 'No hay preguntas abiertas.' })); return; }
+    qs.forEach(function (q, i) {
+      var ta = h('textarea', { 'aria-label': 'Respuesta a: ' + (q.title || q.id), placeholder: 'respuesta…' });
+      ta.value = S.drafts[q.id] || '';
+      ta.addEventListener('input', function () { S.drafts[q.id] = ta.value; });
+      var err = h('div', { class: 'err', role: 'alert' });
+      var btn = h('button', { type: 'button', class: 'btn', text: 'Responder', onclick: function () {
+        var a = ta.value.trim();
+        if (!a) { err.textContent = 'Escribí una respuesta.'; return; }
+        btn.disabled = true; err.textContent = '';
+        api('POST', '/api/answer', { id: q.id, answer: a }).then(function () {
+          delete S.drafts[q.id];
+          return Promise.all([loadQuestions(true), loadStatus(), loadGates(true)]);
+        }).catch(function (e) { err.textContent = e.message; btn.disabled = false; });
+      } });
+      var age = typeof q.days_open === 'number' ? (q.days_open === 0 ? 'abierta hoy' : 'abierta hace ' + plural(q.days_open, 'día', 'días')) : '';
+      box.appendChild(h('div', { class: 'q' },
+        h('div', { class: 'title', text: (i + 1) + '. ' + (q.title || q.id) }),
+        q.body ? h('div', { class: 'body', text: q.body }) : null,
+        h('div', { class: 'found', text: [q.asked_by ? 'la hizo: ' + q.asked_by : '', q.found ? 'encontrado: ' + q.found : ''].filter(Boolean).join(' · ') }),
+        age ? h('div', { class: 'age', text: age }) : null,
+        ta, h('div', { class: 'row' }, btn), err));
+    });
+  }
+
+  // ---------- gates ----------
+  function loadGates(force) {
+    return api('GET', '/api/gates').then(function (r) {
+      var sig = JSON.stringify(r);
+      setErr('g-err', '');
+      if (force || sig !== S.gSig) { S.gSig = sig; S.gates = r; renderGates(); }
+    }).catch(function (e) { setErr('g-err', e.message); });
+  }
+
+  function renderGates() {
+    var box = $('gates'); clear(box);
+    var g = S.gates || { pending: [] };
+    var pending = g.pending || [];
+    $('g-count').textContent = '(' + pending.length + ')';
+    if (g.signing === 'disabled') {
+      box.appendChild(h('div', { class: 'notice' }, 'Para firmar, iniciá ', h('code', { text: 'sisaas panel' }), ' desde tu terminal.'));
+    }
+    if (!pending.length) { box.appendChild(h('p', { class: 'muted', text: 'No hay gates pendientes de firma.' })); return; }
+    pending.forEach(function (gt) { box.appendChild(gateView(gt, g.signing === 'enabled')); });
+  }
+
+  function gateView(gt, canSign) {
+    var el = h('div', { class: 'gate' });
+    el.appendChild(h('h3', {}, 'Gate ', h('code', { text: gt.gate }),
+      gt.phase ? h('span', { class: 'muted small', text: '  fase ' + gt.phase }) : null,
+      gt.always_human ? h('span', { class: 'tag', text: 'siempre humano' }) : null));
+    if (gt.imported_without_viability) {
+      el.appendChild(h('p', { class: 'notice', text: 'importado — sin evaluación de viabilidad' }));
+    }
+    if (!gt.ready) {
+      el.appendChild(h('p', { class: 'small' }, h('strong', { text: 'Todavía no se puede aprobar. Falta:' })));
+      var ul = h('ul', { class: 'blockers' });
+      (gt.blockers || []).forEach(function (b) { ul.appendChild(h('li', { text: b })); });
+      if (!(gt.blockers || []).length) ul.appendChild(h('li', { text: 'El CLI no indicó el motivo.' }));
+      el.appendChild(ul);
+    }
+    if (!canSign) return el;
+
+    var key = gt.gate;
+    var st = S.gateInputs[key] = S.gateInputs[key] || { phrase: '', code: '', note: '' };
+    var phrase = h('input', { type: 'text', id: 'ph-' + key, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-describedby': 'phh-' + key });
+    var code = h('input', { type: 'text', id: 'cd-' + key, class: 'code-in', maxlength: '6', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'aria-describedby': 'cdh-' + key });
+    var note = h('input', { type: 'text', id: 'nt-' + key, autocomplete: 'off' });
+    phrase.value = st.phrase; code.value = st.code; note.value = st.note;
+    var err = h('div', { class: 'err', role: 'alert' });
+    var okBtn = h('button', { type: 'button', class: 'btn', text: 'Firmar' });
+    var noBtn = h('button', { type: 'button', class: 'btn danger', text: 'Rechazar' });
+
+    function sync() {
+      var p = phrase.value.trim();
+      var codeOk = /^[A-Za-z2-9]{6}$/.test(code.value.trim());
+      okBtn.disabled = !(gt.ready && p === gt.phrase_approve && codeOk);
+      // Rejecting does not require the gate to be ready (a blocked gate can still be refused).
+      noBtn.disabled = !(p === gt.phrase_reject && codeOk);
+    }
+    phrase.addEventListener('input', function () { st.phrase = phrase.value; sync(); });
+    code.addEventListener('input', function () { code.value = code.value.toUpperCase(); st.code = code.value; sync(); });
+    note.addEventListener('input', function () { st.note = note.value; });
+
+    function sign(decision, btn) {
+      btn.disabled = true; err.textContent = '';
+      var body = { gate: gt.gate, decision: decision, phrase: phrase.value.trim(), code: code.value.trim().toUpperCase() };
+      if (note.value.trim()) body.note = note.value.trim();
+      api('POST', '/api/sign', body).then(function () {
+        delete S.gateInputs[key];
+        return Promise.all([loadGates(true), loadStatus(), loadQuestions(true)]);
+      }).catch(function (e) {
+        err.textContent = e.message;
+        // The code rotates only after a success; a wrong one stays wrong, so clear it for a fresh entry.
+        code.value = ''; st.code = ''; sync(); code.focus();
+      });
+    }
+    okBtn.addEventListener('click', function () { sign('approve', okBtn); });
+    noBtn.addEventListener('click', function () { sign('reject', noBtn); });
+
+    el.appendChild(h('p', { id: 'phh-' + key, class: 'small' }, 'Para firmar, escribí: ', h('code', { text: gt.phrase_approve }),
+      '  ·  para rechazar: ', h('code', { text: gt.phrase_reject })));
+    el.appendChild(h('div', { class: 'fields' },
+      h('div', {}, h('label', { for: 'ph-' + key, text: 'Frase' }), phrase),
+      h('div', {}, h('label', { for: 'cd-' + key, text: 'Código de firma' }), code,
+        h('div', { id: 'cdh-' + key, class: 'muted small', text: 'lo muestra la terminal donde corriste `sisaas panel`' })),
+      h('div', {}, h('label', { for: 'nt-' + key, text: 'Nota (opcional)' }), note)));
+    el.appendChild(h('div', { class: 'row' }, okBtn, noBtn));
+    el.appendChild(err);
+    sync();
+    return el;
+  }
+
+  // ---------- build tab (read-only) ----------
+  var STORY_STATUS = { done: 'hecha', completed: 'hecha', in_progress: 'en curso', active: 'en curso', blocked: 'bloqueada', pending: 'pendiente', todo: 'pendiente' };
+  var REVIEW_LABEL = { approved: 'aprobada', rejected: 'rechazada', pending: 'pendiente' };
+
+  // Keep this formatter in sync with formatStoryTokens in cli/src/lib/cost.ts.
+  var storyTokenFormatter = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+  function formatStoryTokens(n) { return storyTokenFormatter.format(n).toLowerCase() + ' tok'; }
+
+  function loadBuild() {
+    return api('GET', '/api/build').then(function (r) { setErr('b-err', ''); renderBuild(r || {}); })
+      .catch(function (e) { setErr('b-err', e.message); });
+  }
+
+  function renderBuild(b) {
+    var stories = b.stories || [];
+    var done = stories.filter(function (s) { return STORY_STATUS[s.status] === 'hecha'; }).length;
+    $('b-count').textContent = stories.length ? '(' + done + ' de ' + stories.length + ' hechas)' : '';
+    var sb = $('stories'); clear(sb);
+    if (!stories.length) sb.appendChild(h('p', { class: 'muted', text: 'Todavía no hay historias.' }));
+    else {
+      var tbody = h('tbody');
+      stories.forEach(function (s) {
+        var label = STORY_STATUS[s.status] || s.status || '—';
+        var cls = label === 'bloqueada' ? 'pill bad' : (label === 'hecha' ? 'pill good' : (label === 'en curso' ? 'pill live' : 'pill'));
+        var rv = s.review ? (REVIEW_LABEL[s.review] || s.review) : '—';
+        var rcls = s.review === 'rejected' ? 'pill bad' : (s.review === 'approved' ? 'pill good' : 'pill');
+        tbody.appendChild(h('tr', {},
+          h('td', {}, h('code', { text: s.id })),
+          h('td', { text: s.title || '' }),
+          h('td', {}, h('span', { class: cls, text: label + (label === 'bloqueada' ? ' ⚠' : '') })),
+          h('td', {}, s.review ? h('span', { class: rcls, text: rv + (s.review === 'rejected' ? ' ✗' : '') }) : '—'),
+          h('td', { text: s.receipt ? '✓' : '—', 'aria-label': s.receipt ? 'con recibo' : 'sin recibo' }),
+          h('td', { class: 'num', text: typeof s.tokens === 'number' ? formatStoryTokens(s.tokens) : '—' })));
+      });
+      sb.appendChild(h('div', { class: 'tablewrap' }, h('table', {},
+        h('thead', {}, h('tr', {}, h('th', { text: 'ID' }), h('th', { text: 'Historia' }), h('th', { text: 'Estado' }),
+          h('th', { text: 'Revisión' }), h('th', { text: 'Recibo' }), h('th', { class: 'num', text: 'Costo' }))), tbody)));
+    }
+    if (b.unattributed_tokens > 0) {
+      sb.appendChild(h('p', { class: 'muted', text: 'Tokens sin atribuir: ' + formatStoryTokens(b.unattributed_tokens) }));
+    }
+    var gb = $('guards'); clear(gb);
+    var gs = b.guard_blocks || [];
+    if (!gs.length) gb.appendChild(h('p', { class: 'muted', text: 'Ninguna guarda disparó.' }));
+    else { var gl = h('ul', { class: 'log' });
+      gs.forEach(function (g) {
+        gl.appendChild(h('li', {}, h('span', { class: 'ts', text: fmtTs(g.ts) }), h('strong', { text: g.hook || '' }),
+          ' ', g.reason || '', g.target ? h('span', { class: 'muted' }, ' — ', h('code', { text: g.target })) : null,
+          g.tool ? h('span', { class: 'muted small', text: '  (' + g.tool + ')' }) : null));
+      });
+      gb.appendChild(gl); }
+    var db = $('delegs'); clear(db);
+    var ds = b.delegations || [];
+    if (!ds.length) db.appendChild(h('p', { class: 'muted', text: 'Sin delegaciones recientes.' }));
+    else { var dl = h('ul', { class: 'log' });
+      ds.forEach(function (d) {
+        dl.appendChild(h('li', {}, h('span', { class: 'ts', text: fmtTs(d.ts) }), h('code', { text: d.subagent_type || '' }), ' ', d.description || ''));
+      });
+      db.appendChild(dl); }
+  }
+
+  // ---------- status polling ----------
+  function loadStatus() {
+    return api('GET', '/api/status').then(function (st) {
+      $('banner').textContent = '';
+      var prev = S.status;
+      S.status = st; renderStatus();
+      var link = $('support-link');
+      if (st.support_url) link.setAttribute('href', st.support_url);
+      else link.removeAttribute('href');
+      $('support').hidden = !st.support_url;
+      // If what the project needs from the person changed, the forms may be stale.
+      if (prev && JSON.stringify(prev.needs_you) !== JSON.stringify(st.needs_you)) { loadQuestions(false); loadGates(false); }
+      if (S.tab === 'build') loadBuild();
+    }).catch(function (e) { $('banner').textContent = e.message; });
+  }
+
+  function tick() { if (!document.hidden) loadStatus(); }
+  setInterval(tick, 5000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) loadStatus(); });
+
+  // ---------- boot ----------
+  if (!TOKEN) {
+    $('banner').textContent = 'Falta el token de sesión. Abrí el enlace que imprimió sisaas panel.';
+    return;
+  }
+  loadStatus().then(function () { return loadDocs(); });
+  loadQuestions(true);
+  loadGates(true);
+})();
+</script>
+</body>
+</html>

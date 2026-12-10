@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "_doc": "Single source of truth for SiSaaS skill dependencies. install.sh installs from here; ss-preflight verifies against it. Never declare a skill in an agent's '## Skills to activate' section without listing it here.",
+  "required": {
+    "_doc": "Declared by 2+ phase agents. The harness degrades badly without these. NOT installable via 'npx skills add' — they ship inside Claude Code plugins.",
+    "obsidian-markdown": {
+      "provider": "plugin:obsidian",
+      "install": "/plugin install obsidian@claude-plugins-official"
+    },
+    "agent-browser": {
+      "provider": "skill:agent-browser",
+      "install": "npx skills add agent-browser -g -y",
+      "note": "Phase 2 degraded-mode fallback for Meta Ad Library / Google Ads Transparency (WebFetch returns 403 there)."
+    },
+    "writing-plans": {
+      "provider": "plugin:superpowers",
+      "install": "/plugin install superpowers@claude-plugins-official"
+    },
+    "brainstorming": {
+      "provider": "plugin:superpowers",
+      "install": "/plugin install superpowers@claude-plugins-official"
+    },
+    "defuddle": {
+      "provider": "plugin:obsidian",
+      "install": "/plugin install obsidian@claude-plugins-official"
+    },
+    "dispatching-parallel-agents": {
+      "provider": "plugin:superpowers",
+      "install": "/plugin install superpowers@claude-plugins-official"
+    },
+    "systematic-debugging": {
+      "provider": "plugin:superpowers",
+      "install": "/plugin install superpowers@claude-plugins-official"
+    },
+    "verification-before-completion": {
+      "provider": "plugin:superpowers",
+      "install": "/plugin install superpowers@claude-plugins-official"
+    },
+    "test-driven-development": {
+      "provider": "plugin:superpowers",
+      "install": "/plugin install superpowers@claude-plugins-official",
+      "note": "Bound by the Phase 11 process doc (Primary line), not by an agent — found the day check-skill-contract started scanning template/docs/process/phases/."
+    },
+    "requesting-code-review": {
+      "provider": "plugin:superpowers",
+      "install": "/plugin install superpowers@claude-plugins-official",
+      "note": "Bound by the Phase 11 process doc (Primary line), not by an agent."
+    }
+  },
+  "base": {
+    "_doc": "Ecosystem skills wired to a phase agent and needed in most projects. install.sh installs these unconditionally.",
+    "brand-identity": {
+      "source": "travisjneuman/.claude@brand-identity",
+      "phases": [
+        8
+      ]
+    },
+    "copywriting": {
+      "source": "kostja94/marketing-skills@copywriting",
+      "phases": [
+        8
+      ]
+    },
+    "accessibility": {
+      "source": "addyosmani/web-quality-skills@accessibility",
+      "phases": [
+        11
+      ]
+    },
+    "posthog-instrumentation": {
+      "source": "posthog/posthog-for-claude@posthog-instrumentation",
+      "phases": [
+        11,
+        16
+      ]
+    }
+  },
+  "conditional": {
+    "_doc": "Installed during Phase 0 ONLY when the condition holds — most are decided by the Phase 4 stack. Installing all of them up front costs ~100 tokens each in permanent metadata for skills the project will never invoke.",
+    "n8n-workflow-patterns": {
+      "source": "czlonkowski/n8n-skills@n8n-workflow-patterns",
+      "when": "stack includes n8n"
+    },
+    "n8n-node-configuration": {
+      "source": "czlonkowski/n8n-skills@n8n-node-configuration",
+      "when": "stack includes n8n"
+    },
+    "n8n-code-javascript": {
+      "source": "czlonkowski/n8n-skills@n8n-code-javascript",
+      "when": "stack includes n8n"
+    },
+    "n8n-expression-syntax": {
+      "source": "czlonkowski/n8n-skills@n8n-expression-syntax",
+      "when": "stack includes n8n"
+    },
+    "fastapi-python": {
+      "source": "mindrally/skills@fastapi-python",
+      "when": "backend is Python/FastAPI"
+    },
+    "golang-backend-development": {
+      "source": "manutej/luxor-claude-marketplace@golang-backend-development",
+      "when": "backend is Go"
+    },
+    "odoo-19": {
+      "source": "unclecatvn/agent-skills@odoo-19",
+      "when": "archetype_hint == erp"
+    },
+    "odoo-development": {
+      "source": "mindrally/skills@odoo-development",
+      "when": "archetype_hint == erp"
+    },
+    "stripe-payments": {
+      "source": "claude-office-skills/skills@Stripe Payments",
+      "install": "npx skills add \"claude-office-skills/skills@Stripe Payments\" -g -y",
+      "when": "payments in MVP scope",
+      "note": "The source repo names this skill 'Stripe Payments' — capitalised, with a space — while it installs locally as 'stripe-payments'. The lowercase-hyphenated form fails outright ('137 skills scanned, No matching skills found'), so the source string must carry the repo's own name and the install command must quote it. Verified 2026-08-08."
+    },
+    "devops-engineer": {
+      "source": "jeffallan/claude-skills@devops-engineer",
+      "when": "custom CI/CD or IaC in Phase 14"
+    },
+    "legacy-modernizer": {
+      "source": "jeffallan/claude-skills@legacy-modernizer",
+      "when": "project_source == existing"
+    },
+    "impeccable": {
+      "install": "npx impeccable install",
+      "when": "Phase 4.5, when the built-in frontend-design skill is not enough — see note",
+      "evaluated": "2026-07-29 (inspected, not battle-tested on a real UI story)",
+      "note": "Three-way comparison. (1) frontend-design ships FIRST-PARTY with Claude Code and is already available at zero install cost — it is the baseline, try it first for Phase 11 UI stories. (2) impeccable adds the one thing frontend-design does not: a portable DESIGN.md artifact, which is exactly the plain-file-in-the-repo model Phase 4.5 is built around, plus explicit anti-pattern reference files. Verified: Apache-2.0, a real .claude-plugin marketplace manifest, an 85-line SKILL.md with progressive disclosure into skill/reference/ — well built, ~3MB. (3) anti-slop-ui lives in the community marketplace, not the official one; could not inspect it locally, so it is not recommended over something that was inspected. Verdict: frontend-design as default, impeccable when Phase 4.5 wants the DESIGN.md export. Neither blocks a gate."
+    }
+  },
+  "removed": {
+    "_doc": "Deliberately dropped. Do not re-add without a phase agent that declares them.",
+    "process-mapping": "Never declared by any agent. /ss-discover already has its own interview structure.",
+    "rag-implementation": "Never declared. docs/process/stacks.md section 8 already carries the full vector-DB decision tree.",
+    "domain-iot": "Stack mismatch — IoT skill inside a Rust repo, while the SiSaaS IoT stack is Mosquitto/TimescaleDB/Supabase. stacks.md s25 + playbook s22 cover it.",
+    "conducting-user-interviews": "Overlaps Phase 1, which already generates 5 open-ended discovery questions with its own criteria.",
+    "meta-ads": "GONE UPSTREAM (verified 2026-07-29). kostja94/marketing-skills clones fine but no longer contains it — the repo now ships 20 skills, none of them about paid ads. This is the exact fragility of depending on personal repos: a rename or deletion upstream silently removes a capability. Phase 8 now writes ad copy directly from Brand Guidelines voice and tone, same as PR/press-release.",
+    "google-ads": "GONE UPSTREAM (verified 2026-07-29). Same repo, same story as meta-ads.",
+    "public-relations": "Removed as redundant (ROADMAP Sprint 1). Any remaining agent reference is a bug.",
+    "press-release": "Removed as redundant (ROADMAP Sprint 1). Any remaining agent reference is a bug.",
+    "social-media-marketing": "Removed as redundant (ROADMAP Sprint 1). Any remaining agent reference is a bug."
+  },
+  "builtin": {
+    "_doc": "Ship with Claude Code. Never install, but valid to declare in an agent.",
+    "skills": [
+      "claude-api",
+      "security-review",
+      "find-skills",
+      "init",
+      "skill-creator",
+      "frontend-design",
+      "canvas-design",
+      "using-git-worktrees",
+      "supabase-postgres-best-practices",
+      "vercel-react-best-practices",
+      "seo-audit",
+      "seo-content",
+      "seo-geo",
+      "seo-schema",
+      "seo-technical",
+      "seo-dataforseo",
+      "seo-competitor-pages",
+      "seo-page",
+      "seo-plan",
+      "seo-google",
+      "seo-backlinks",
+      "seo-maps",
+      "seo-sitemap",
+      "seo-local"
+    ]
+  }
+}

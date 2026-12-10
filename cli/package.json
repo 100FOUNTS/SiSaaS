@@ -1,0 +1,45 @@
+{
+  "name": "sisaas",
+  "version": "0.2.0",
+  "description": "An idea goes in. A production-ready product comes out.",
+  "homepage": "https://github.com/100FOUNTS/SiSaaS#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/100FOUNTS/SiSaaS.git",
+    "directory": "cli"
+  },
+  "bugs": {
+    "url": "https://github.com/100FOUNTS/SiSaaS/issues"
+  },
+  "main": "dist/index.js",
+  "bin": {
+    "sisaas": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format cjs --dts && node scripts/copy-template.js",
+    "dev": "tsup src/index.ts --format cjs --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "tsc --noEmit -p tsconfig.json && npm run build"
+  },
+  "dependencies": {
+    "chalk": "^5.3.0",
+    "commander": "^12.0.0",
+    "ora": "^8.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^1.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": ["saas", "factory", "harness", "sdd", "product", "startup"],
+  "license": "MIT",
+  "files": [
+    "dist",
+    "template"
+  ]
+}

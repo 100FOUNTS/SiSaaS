@@ -1,0 +1,5 @@
+# S-01 — tasks
+
+1. Create `src/feature/widget.ts`.
+2. Mount it from `src/app/page.tsx`.
+3. Leave `src/legacy/old.ts` alone.

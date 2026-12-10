@@ -1,0 +1,12 @@
+[
+  {
+    "id": "INF-01",
+    "title": "A story that has already been sealed, so anything blocked on it is blocked on nothing",
+    "status": "done"
+  },
+  {
+    "id": "INF-02",
+    "title": "A story still in flight, so blocking on it is legitimate and must stay green",
+    "status": "in_progress"
+  }
+]

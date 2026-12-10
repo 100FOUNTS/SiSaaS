@@ -1,0 +1,9 @@
+{
+  "_fixture": "Not a project. Exists so check-stack-freshness.js can be PROVEN to fail, rather than trusted to.",
+  "project": "fixture-stack-freshness",
+  "current_phase": "architecture",
+  "gates": {
+    "architecture": "approved",
+    "transition": "pending"
+  }
+}

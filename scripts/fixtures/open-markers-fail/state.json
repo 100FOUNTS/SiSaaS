@@ -1,0 +1,14 @@
+{
+  "_fixture": "Not a project. Exists so check-open-markers.js can be PROVEN to fail, rather than trusted to.",
+  "project": "fixture-open-markers",
+  "current_phase": "architecture",
+  "gates": { "definition": "approved" },
+  "gate_log": [
+    {
+      "phase": "definition",
+      "sha256": { "docs/strategy/Project Definition.md": "0000000000000000000000000000000000000000000000000000000000000000" },
+      "approved_at": "2026-08-23T00:00:00.000Z",
+      "approved_by": "fixture"
+    }
+  ]
+}

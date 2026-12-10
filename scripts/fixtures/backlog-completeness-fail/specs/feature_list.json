@@ -1,0 +1,4 @@
+[
+  {"id": "A-01", "status": "done", "effort": 3},
+  {"id": "A-02", "status": "done", "effort": 5, "added_post_freeze": "Opened mid-run after a reviewer found it."}
+]

@@ -1,0 +1,10 @@
+{
+  "_fixture": "Not a project. Exists so check-state-claims.js can be PROVEN to fail, rather than trusted to.",
+  "project": "fixture-state-claims",
+  "current_phase": "refinement",
+  "mvp_backlog_frozen": false,
+  "viability_score": 68.45,
+  "gates": {
+    "transition": "pending"
+  }
+}

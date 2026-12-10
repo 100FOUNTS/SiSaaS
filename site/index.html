@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiSaaS: an idea goes in, a production-ready product comes out</title>
+<meta name="description" content="SiSaaS is a Claude Code plugin and command-line tool that runs the decisions you should make before you build, then builds the product one specified and tested feature at a time.">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://100founts.github.io/SiSaaS/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23151310'/%3E%3Cpath d='M7 8h5v16H7zM20 8h5v16h-5z' fill='%23f0b24a'/%3E%3Cpath d='M12 16h8' stroke='%23f6f2ea' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SiSaaS">
+<meta property="og:title" content="SiSaaS: an idea goes in, a production-ready product comes out">
+<meta property="og:description" content="A Claude Code plugin and CLI. Strategy documents first, a founder-signed Transition Gate, then a spec-driven, mutation-tested build.">
+<meta property="og:url" content="https://100founts.github.io/SiSaaS/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SiSaaS: an idea goes in, a production-ready product comes out">
+<meta name="twitter:description" content="A Claude Code plugin and CLI. Strategy documents first, a founder-signed Transition Gate, then a spec-driven, mutation-tested build.">
+<style>
+:root {
+  --bg: #f6f2ea;
+  --panel: #fbf9f4;
+  --ink: #1c1a17;
+  --muted: #5b554c;
+  --line: #d9d1c2;
+  --accent: #9a4a06;
+  --accent-soft: #f3e2c2;
+  --on-accent: #fff9ee;
+  --code-bg: #1c1a17;
+  --code-ink: #efe9dd;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14120f;
+    --panel: #1b1814;
+    --ink: #ede7dc;
+    --muted: #aaa196;
+    --line: #353028;
+    --accent: #f0b24a;
+    --accent-soft: #3a2c13;
+    --on-accent: #1c1305;
+    --code-bg: #0d0c0a;
+    --code-ink: #efe9dd;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 1.0625rem/1.65 var(--sans);
+}
+a { color: var(--accent); text-underline-offset: 0.2em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+.skip { position: absolute; left: -999px; top: 0; background: var(--ink); color: var(--bg); padding: .6rem 1rem; z-index: 10; }
+.skip:focus { left: 0; }
+.wrap { width: min(100% - 2.5rem, 68rem); margin-inline: auto; }
+.mono { font-family: var(--mono); }
+
+header.top { border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; flex-wrap: wrap; }
+.brand { display: inline-flex; align-items: center; gap: .6rem; font: 700 1.15rem var(--mono); letter-spacing: .02em; color: var(--ink); text-decoration: none; }
+.brand svg { width: 1.6rem; height: 1.6rem; }
+nav ul { display: flex; gap: 1.4rem; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; font-size: .95rem; }
+nav a { color: var(--muted); text-decoration: none; }
+nav a:hover { color: var(--ink); text-decoration: underline; }
+
+.hero { padding: clamp(3rem, 9vw, 7rem) 0 clamp(2.5rem, 6vw, 4.5rem); }
+.eyebrow { font: .85rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 1.4rem; }
+h1 { font: 400 clamp(2.3rem, 6.4vw, 4.6rem)/1.06 var(--serif); letter-spacing: -.015em; margin: 0 0 1.6rem; max-width: 16ch; }
+h1 em { color: var(--accent); font-style: italic; }
+.lede { max-width: 44rem; font-size: 1.2rem; color: var(--muted); margin: 0 0 2rem; }
+.lede strong { color: var(--ink); font-weight: 600; }
+.cta { display: flex; gap: .8rem; flex-wrap: wrap; }
+.btn { display: inline-block; padding: .7rem 1.2rem; border: 1.5px solid var(--ink); border-radius: 4px; color: var(--ink); text-decoration: none; font-weight: 600; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn:hover { transform: translateY(-1px); }
+
+section { padding: clamp(2.5rem, 6vw, 4.5rem) 0; border-top: 1px solid var(--line); }
+h2 { font: 400 clamp(1.7rem, 3.6vw, 2.4rem)/1.15 var(--serif); margin: 0 0 1.2rem; letter-spacing: -.01em; }
+h2 .n { display: block; font: .8rem var(--mono); letter-spacing: .1em; color: var(--accent); margin-bottom: .6rem; }
+h3 { font: 700 1.05rem/1.3 var(--sans); margin: 0 0 .4rem; }
+p { margin: 0 0 1rem; }
+.prose { max-width: 44rem; }
+.wrap.prose { margin-inline: max(1.25rem, calc((100% - 68rem) / 2)); }
+
+/* The two-harness figure: semantic lists, no images, so it reflows and reads aloud. */
+.harness { margin: 2rem 0 0; }
+.blk { border: 1.5px solid var(--ink); background: var(--panel); border-radius: 6px; padding: 1.1rem 1.2rem 1.3rem; }
+.blk > header { display: flex; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; align-items: baseline; margin-bottom: .9rem; }
+.blk h3 { font: 700 .95rem var(--mono); letter-spacing: .04em; text-transform: uppercase; margin: 0; }
+.blk .note { font-size: .92rem; color: var(--muted); margin: 0; }
+.phases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: .5rem; counter-reset: p; }
+.phases.four { grid-template-columns: repeat(4, 1fr); }
+.phases li { counter-increment: p; border: 1px solid var(--line); background: var(--bg); border-radius: 4px; padding: .5rem .6rem .55rem; font: .9rem/1.25 var(--mono); min-height: 3.4rem; }
+.phases li::before { content: counter(p, decimal-leading-zero); display: block; font-size: .7rem; color: var(--muted); margin-bottom: .15rem; }
+.phases li small { display: block; font: .72rem/1.3 var(--sans); color: var(--muted); margin-top: .15rem; }
+.phases li.human { border: 2px solid var(--accent); background: var(--accent-soft); }
+.phases li.human small { color: var(--ink); font-weight: 600; }
+.gate { margin: .9rem 0; text-align: center; position: relative; padding: 1rem 1.2rem; background: var(--accent); color: var(--on-accent); border-radius: 6px; }
+.gate::before, .gate::after { content: ""; position: absolute; left: 50%; width: 2px; height: .9rem; background: var(--ink); }
+.gate::before { bottom: 100%; }
+.gate::after { top: 100%; }
+.gate b { display: block; font: 700 1rem var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.gate span { display: block; font-size: .95rem; max-width: 46rem; margin: .25rem auto 0; }
+.loop { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem .3rem; margin: 1rem 0 0; padding: .8rem 0 0; border-top: 1px dashed var(--line); font: .82rem var(--mono); align-items: center; }
+.loop li + li::before { content: "\2192"; margin-right: .3rem; color: var(--muted); }
+.loop li { display: inline-flex; gap: .3rem; }
+.loop-title { font-size: .92rem; color: var(--muted); margin: 1rem 0 0; }
+.after { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .9rem; }
+.after > div { border: 1px solid var(--line); border-radius: 4px; padding: .6rem .8rem; background: var(--panel); font-size: .92rem; }
+.after b { font-family: var(--mono); }
+.legend { font-size: .9rem; color: var(--muted); margin: 1rem 0 0; }
+.legend i { display: inline-block; width: .9rem; height: .9rem; vertical-align: -.12em; border: 2px solid var(--accent); background: var(--accent-soft); border-radius: 2px; margin-right: .3rem; }
+
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2rem; margin-top: 1.6rem; }
+.card { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 1.3rem 1.3rem 1rem; }
+.card h3 { font-family: var(--serif); font-weight: 400; font-size: 1.35rem; }
+.card p { color: var(--muted); }
+.card code, .prose code { font: .88em var(--mono); background: var(--accent-soft); padding: .08em .35em; border-radius: 3px; color: var(--ink); }
+.shape { display: flex; flex-wrap: wrap; gap: .6rem 2rem; margin: 2rem 0 0; padding: 0; list-style: none; font-size: .95rem; color: var(--muted); }
+.shape b { font: 400 2rem/1 var(--serif); color: var(--ink); display: block; }
+
+.cmd { position: relative; margin: 1.4rem 0 1rem; }
+pre { margin: 0; background: var(--code-bg); color: var(--code-ink); border-radius: 6px; padding: 1.1rem 1.2rem; overflow-x: auto; font: .92rem/1.7 var(--mono); }
+.copy { position: absolute; top: .6rem; right: .6rem; font: .78rem var(--mono); background: transparent; color: var(--code-ink); border: 1px solid #77705f; border-radius: 4px; padding: .25rem .6rem; cursor: pointer; }
+.copy:hover { border-color: var(--code-ink); }
+.js .copy { display: inline-block; }
+.copy { display: none; }
+.cmt { color: #a99f8c; }
+pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+
+.support { display: flex; gap: .8rem; flex-wrap: wrap; margin-top: 1.2rem; }
+
+footer { border-top: 1px solid var(--line); padding: 2rem 0 3rem; color: var(--muted); font-size: .95rem; }
+footer .wrap { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+footer a { color: var(--ink); }
+
+@media (max-width: 860px) {
+  .phases { grid-template-columns: repeat(3, 1fr); }
+  .phases.four { grid-template-columns: repeat(2, 1fr); }
+  .grid, .after { grid-template-columns: 1fr; }
+}
+@media (max-width: 460px) {
+  pre { padding-top: 2.6rem; }
+  .phases { grid-template-columns: repeat(2, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .btn:hover { transform: none; } }
+@media print { .copy, nav { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="SiSaaS, top of page">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#151310"/><path d="M7 8h5v16H7zM20 8h5v16h-5z" fill="#f0b24a"/><path d="M12 16h8" stroke="#f6f2ea" stroke-width="2.4" stroke-linecap="round"/></svg>
+      SiSaaS
+    </a>
+    <nav aria-label="Page sections">
+      <ul>
+        <li><a href="#problem">Problem</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#quick-start">Quick start</a></li>
+        <li><a href="#support">Support</a></li>
+        <li><a href="https://github.com/100FOUNTS/SiSaaS">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="hero" id="top">
+    <div class="wrap">
+      <p class="eyebrow">Claude Code plugin &middot; <span class="mono">sisaas</span> CLI &middot; MIT</p>
+      <h1>An idea goes in. <em>A production-ready product</em> comes out.</h1>
+      <p class="lede"><strong>SiSaaS runs the decisions you should make before you build</strong>: who the product is for, whether they will pay, what the market already offers, the architecture, the legal exposure, the launch plan. Then it builds the product, one specified and tested feature at a time.</p>
+      <div class="cta">
+        <a class="btn primary" href="#quick-start">Quick start</a>
+        <a class="btn" href="https://github.com/100FOUNTS/SiSaaS">View on GitHub</a>
+      </div>
+    </div>
+  </div>
+
+  <section id="problem" aria-labelledby="h-problem">
+    <div class="wrap prose">
+      <h2 id="h-problem"><span class="n">01 / THE PROBLEM</span>A polished app for a product nobody needs.</h2>
+      <p>Most founders start coding before they have validated anything. With AI agents the failure gets faster: the code arrives in an afternoon, and the question of whether anyone wants it never gets asked.</p>
+      <p>SiSaaS makes that order impossible to skip. A hook blocks every code write until you sign a Transition Gate, so before that point each session produces documents, not code. After it, the work continues through implementation and launch.</p>
+    </div>
+  </section>
+
+  <section id="how" aria-labelledby="h-how">
+    <div class="wrap">
+      <div class="prose">
+        <h2 id="h-how"><span class="n">02 / HOW IT WORKS</span>Two harnesses, joined by one gate.</h2>
+        <p>The product moves through a sequence of 18 named phases with gates between them. Harness 1 produces documents only. Harness 2 builds the product spec first, story by story.</p>
+      </div>
+
+      <figure class="harness" aria-labelledby="fig-cap">
+        <div class="blk">
+          <header>
+            <h3>Harness 1 &middot; Strategy</h3>
+            <p class="note">Documents only. No code is written in this half.</p>
+          </header>
+          <ol class="phases" aria-label="Strategy phases, in order">
+            <li>preflight</li>
+            <li>intake</li>
+            <li>market</li>
+            <li class="human">definition<small>signed by you</small></li>
+            <li>architecture</li>
+            <li>design</li>
+            <li>legal</li>
+            <li>backlog</li>
+            <li>marketing</li>
+            <li>business</li>
+            <li class="human">refinement<small>signed by you</small></li>
+            <li>viability<small>score 75 or more</small></li>
+          </ol>
+        </div>
+
+        <div class="gate human-gate" role="group" aria-label="Transition Gate">
+          <b>Transition Gate</b>
+          <span>The founder signs, always. A hook blocks every code write until then. Signing also freezes the MVP backlog.</span>
+        </div>
+
+        <div class="blk">
+          <header>
+            <h3>Harness 2 &middot; Execution</h3>
+            <p class="note">Spec first, story by story.</p>
+          </header>
+          <ol class="phases four" aria-label="Execution phases, in order">
+            <li>implementation</li>
+            <li>testing</li>
+            <li>security</li>
+            <li>deploy</li>
+          </ol>
+          <p class="loop-title">Inside <span class="mono">implementation</span>, each story runs:</p>
+          <ol class="loop" aria-label="Per-story cycle">
+            <li>EXPLORE</li>
+            <li>PROPOSE</li>
+            <li>SPEC (+ Gherkin)</li>
+            <li>IMPLEMENT</li>
+            <li>MUTATE</li>
+            <li>VERIFY</li>
+          </ol>
+          <div class="after">
+            <div><b>delivery</b>: documentation, runbook and sign-off for every project.</div>
+            <div><b>growth</b>: optional. Growth strategy and metrics after launch.</div>
+          </div>
+        </div>
+        <figcaption id="fig-cap" class="legend"><i aria-hidden="true"></i>Highlighted phases are gates a human always signs, in every <span class="mono">gate_mode</span>: definition, refinement and the Transition Gate.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="features" aria-labelledby="h-features">
+    <div class="wrap">
+      <h2 id="h-features"><span class="n">03 / KEY FEATURES</span>Enforced by hooks, not by good intentions.</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>Gates a human always signs</h3>
+          <p>Three gates, <code>definition</code>, <code>refinement</code> and the Transition Gate, are founder-signed. No <code>gate_mode</code> removes them, and <code>sisaas gate approve --by-agent</code> refuses them. A refusal is deterministic: an agent's instructions cannot override it.</p>
+        </article>
+        <article class="card">
+          <h3>Spec-driven development, with mutation testing</h3>
+          <p>Every feature goes through EXPLORE, PROPOSE, SPEC (with a Gherkin <code>.feature</code> file), IMPLEMENT, MUTATE and VERIFY. Mutation testing (Stryker, mutmut, go-mutesting) checks that the tests catch bugs, with a score of at least 80% before review.</p>
+        </article>
+        <article class="card">
+          <h3>A local panel</h3>
+          <p><code>sisaas panel</code> serves <code>127.0.0.1</code> behind a tokenised link. Read the Strategy documents, comment per paragraph, answer open questions and sign gates, with a typed phrase and a code an agent cannot read. A read-only tab shows stories, review verdicts and token cost.</p>
+        </article>
+        <article class="card">
+          <h3>MCP for Claude Desktop, Codex and OpenCode</h3>
+          <p><code>sisaas mcp</code> exposes project status, the current phase's instructions, the Strategy documents and open questions to other clients. It has no signing tool, so a chat client can never sign a gate.</p>
+        </article>
+      </div>
+      <ul class="shape" aria-label="What the harness covers">
+        <li><b>18</b>named phases</li>
+        <li><b>6</b>project cores</li>
+        <li><b>12</b>product archetypes</li>
+        <li><b>26</b>ecosystem skills</li>
+        <li><b>3</b>rigor levels</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="quick-start" aria-labelledby="h-qs">
+    <div class="wrap prose">
+      <h2 id="h-qs"><span class="n">04 / QUICK START</span>From clone to first phase.</h2>
+      <p>You need Node.js 18 or later, <a href="https://claude.ai/code">Claude Code</a> and <code>bash</code> (on Windows, Git Bash).</p>
+      <div class="cmd">
+        <pre id="cmds"><code>git clone https://github.com/100FOUNTS/SiSaaS &amp;&amp; cd SiSaaS
+bash install.sh --cli        <span class="cmt"># the plugin, then the CLI; restart Claude Code afterwards</span>
+sisaas init my-startup       <span class="cmt"># a new project in ./my-startup</span>
+cd my-startup &amp;&amp; sisaas status   <span class="cmt"># the state, and the exact next command</span>
+claude                       <span class="cmt"># then type: /ss-run</span></code></pre>
+        <button type="button" class="copy" data-target="cmds" aria-label="Copy the quick start commands">Copy</button>
+      </div>
+      <p><code>/ss-run</code> starts the first phase. The npm, brew and scoop packages are not published yet, so the clone is the way in today. The full install options are in the <a href="https://github.com/100FOUNTS/SiSaaS#install">README</a>.</p>
+    </div>
+  </section>
+
+  <section id="support" aria-labelledby="h-support">
+    <div class="wrap prose">
+      <h2 id="h-support"><span class="n">05 / SUPPORT</span>Free and open source.</h2>
+      <p>If SiSaaS helped you, you can support its development.</p>
+      <div class="support">
+        <a class="btn primary" href="https://buy.stripe.com/6oUeVfdzp4hCez50Ek4wM01" rel="noopener">Support with a payment</a>
+        <a class="btn" href="https://github.com/sponsors/100FOUNTS" rel="noopener">Sponsor on GitHub</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>SiSaaS &middot; <a href="https://github.com/100FOUNTS/SiSaaS">github.com/100FOUNTS/SiSaaS</a></p>
+    <p><a href="https://github.com/100FOUNTS/SiSaaS/blob/main/LICENSE">MIT License</a></p>
+  </div>
+</footer>
+
+<script>
+document.documentElement.classList.add('js');
+document.querySelectorAll('.copy').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var t = document.getElementById(b.dataset.target).innerText;
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(t).then(function () {
+      b.textContent = 'Copied';
+      setTimeout(function () { b.textContent = 'Copy'; }, 1800);
+    });
+  });
+});
+</script>
+</body>
+</html>

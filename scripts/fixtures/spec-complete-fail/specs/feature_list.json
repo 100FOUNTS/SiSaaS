@@ -1,0 +1,6 @@
+{
+  "stories": [
+    { "id": "UI-99", "status": "in_progress", "effort": 8 },
+    { "id": "UI-98", "status": "done", "effort": 4 }
+  ]
+}

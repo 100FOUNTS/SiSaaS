@@ -1,0 +1,5 @@
+{
+  "_fixture": "Not a project. Exists so check-spec-complete.js can be PROVEN to fail, rather than trusted to.",
+  "project": "fixture-spec-complete",
+  "current_phase": "implementation"
+}

@@ -1,0 +1,10 @@
+{
+  "rules": [
+    {
+      "name": "app-no-infra",
+      "files": "apps/web/**",
+      "forbid": ["@supabase/supabase-js", "packages/infrastructure"],
+      "why": "apps reach infrastructure through the container, never directly — ss-clean-arch dependency table"
+    }
+  ]
+}

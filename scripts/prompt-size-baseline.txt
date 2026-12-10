@@ -1,0 +1,49 @@
+# Prompt-size baseline — see scripts/check-prompt-size.js. One line per agents/*.md and skills/**/SKILL.md.
+# <path><TAB><bytes>. A prompt may exceed its line by 256 bytes in total; past that the check fails.
+# When a prompt SHRINKS, lower its line (node scripts/check-prompt-size.js --update).
+# To RAISE a ceiling, add a named line below the table instead of editing a number:
+#   allow<TAB><path><TAB>+<bytes><TAB><why this prompt must be bigger — 15+ characters>
+agents/ss-architecture.md	52461
+agents/ss-backlog.md	30482
+agents/ss-business.md	21273
+agents/ss-definition.md	46664
+agents/ss-delivery.md	12313
+agents/ss-deploy.md	20016
+agents/ss-design.md	30029
+agents/ss-grants.md	11618
+agents/ss-growth.md	16188
+agents/ss-implementer.md	38973
+agents/ss-intake.md	31279
+agents/ss-leader.md	54040
+agents/ss-legal.md	30617
+agents/ss-market.md	30464
+agents/ss-marketing.md	25270
+agents/ss-mutation.md	5807
+agents/ss-preflight.md	14632
+agents/ss-refinement.md	37197
+agents/ss-reviewer.md	48377
+agents/ss-security.md	20771
+agents/ss-seo.md	10936
+agents/ss-spec-author.md	31625
+agents/ss-testing.md	22687
+agents/ss-viability.md	53597
+skills/ss-architecture/SKILL.md	3306
+skills/ss-audit/SKILL.md	13472
+skills/ss-backlog/SKILL.md	11621
+skills/ss-clean-arch/SKILL.md	12604
+skills/ss-discover/SKILL.md	7245
+skills/ss-harness-apply/SKILL.md	14017
+skills/ss-learn/SKILL.md	16838
+skills/ss-market-research/SKILL.md	5347
+skills/ss-new/SKILL.md	4245
+skills/ss-run/SKILL.md	15578
+skills/ss-sdd/SKILL.md	8608
+skills/ss-security/SKILL.md	4112
+skills/ss-seo/SKILL.md	2040
+skills/ss-solution-design/SKILL.md	18575
+skills/ss-status/SKILL.md	2905
+allow	agents/ss-implementer.md	+800	Require diagnosed partial and blocked outcomes with evidence
+allow	skills/ss-learn/SKILL.md	+600	criterio explícito de qué merece ser lección (verificado, caro de reconstruir, buscar antes de escribir)
+allow	skills/ss-learn/SKILL.md	+240	Complete the reported 840-byte lesson criteria adoption alongside its existing 600-byte allowance
+allow	skills/ss-learn/SKILL.md	+335	Integrate exact-pattern resolution and canonical-name lookup without dropping either workflow
+allow	agents/ss-leader.md	+322	Named delegation reasons and diagnosed partial outcomes route the next correction

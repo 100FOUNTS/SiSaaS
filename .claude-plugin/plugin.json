@@ -1,0 +1,18 @@
+{
+  "name": "sisaas",
+  "description": "An idea goes in. A production-ready product comes out. An 18-phase harness that blocks code writing until the business is validated, then builds each feature spec-first.",
+  "version": "1.1.0",
+  "author": {
+    "name": "JCCO"
+  },
+  "homepage": "https://github.com/100FOUNTS/SiSaaS",
+  "repository": "https://github.com/100FOUNTS/SiSaaS",
+  "license": "MIT",
+  "keywords": ["saas", "harness", "sdd", "product", "startup", "gates"],
+  "mcpServers": {
+    "sisaas": {
+      "command": "sisaas",
+      "args": ["mcp"]
+    }
+  }
+}

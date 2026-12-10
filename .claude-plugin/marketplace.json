@@ -1,0 +1,15 @@
+{
+  "name": "sisaas",
+  "description": "SiSaaS: an idea goes in, a production-ready product comes out",
+  "owner": {
+    "name": "100FOUNTS",
+    "url": "https://github.com/100FOUNTS"
+  },
+  "plugins": [
+    {
+      "name": "sisaas",
+      "source": "./",
+      "description": "An 18-phase harness that blocks code writing until the business is validated, then builds each feature spec-first. The MCP server it declares needs the sisaas CLI installed."
+    }
+  ]
+}

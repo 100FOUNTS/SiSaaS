@@ -1,0 +1,39 @@
+{
+  "name": "sisaas",
+  "version": "1.1.0",
+  "description": "An idea goes in. A production-ready product comes out. Claude Code plugin + CLI for building SaaS products.",
+  "keywords": [
+    "claude-code",
+    "saas",
+    "plugin",
+    "ai",
+    "startup",
+    "product"
+  ],
+  "license": "MIT",
+  "bin": {
+    "sisaas": "cli/dist/index.js"
+  },
+  "scripts": {
+    "test": "node scripts/run-checks.js",
+    "postinstall": "node scripts/postinstall.js",
+    "build": "cd cli && npm run build",
+    "install:cli": "cd cli && npm install && npm run build && npm link",
+    "install:skills": "node scripts/postinstall.js"
+  },
+  "files": [
+    "cli/dist",
+    "cli/package.json",
+    "skills",
+    "agents",
+    "hooks",
+    ".claude-plugin",
+    "scripts/postinstall.js",
+    "scripts/check-skill-contract.js",
+    "skills-manifest.json",
+    "template"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}

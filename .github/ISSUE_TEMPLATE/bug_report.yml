@@ -1,0 +1,70 @@
+name: Bug report
+description: Something in SiSaaS did not do what it says it does.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. If this is a security problem (an agent getting past a guard, signing a gate, reading a secret),
+        do not file it here: see [SECURITY.md](https://github.com/100FOUNTS/SiSaaS/blob/main/SECURITY.md).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, including the exact error or refusal text.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The commands or slash commands you ran, in order, from a new project if you can.
+      placeholder: |
+        1. sisaas init my-startup
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: cli-version
+    attributes:
+      label: CLI version
+      description: Output of `sisaas --version`.
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: input
+    id: harness-version
+    attributes:
+      label: Harness (plugin) version
+      description: The `version` in `.claude-plugin/plugin.json` of the plugin you installed. Your project's `.sisaas/state.json` records `harness_version` too, and `sisaas status` prints a Harness version section when it differs from the installed one.
+      placeholder: "1.1.0"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "macOS 15, Ubuntu 24.04, Windows 11 (Git Bash)"
+    validations:
+      required: true
+  - type: input
+    id: claude-code-version
+    attributes:
+      label: Claude Code version
+      description: Output of `claude --version`.
+    validations:
+      required: true
+  - type: textarea
+    id: status-output
+    attributes:
+      label: "`sisaas status` output"
+      description: Run it in the affected project. Remove anything secret first (keys, tokens, private URLs, client names).
+      render: text
+    validations:
+      required: false

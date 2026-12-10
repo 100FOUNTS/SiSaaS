@@ -1,0 +1,3 @@
+github: [100FOUNTS]
+# Replace the Stripe placeholder in this file, README.md, and cli/src/lib/support.ts.
+custom: ["https://buy.stripe.com/6oUeVfdzp4hCez50Ek4wM01"]

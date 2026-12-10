@@ -1,0 +1,3 @@
+{
+  "conflict.txt": "<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> incoming\n"
+}

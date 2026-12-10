@@ -1,0 +1,5 @@
+{
+  "_fixture": "Not a project. Exists so check-db-write-errors.js can be PROVEN to fail, rather than trusted to.",
+  "project": "fixture-db-write-errors",
+  "current_phase": "implementation"
+}

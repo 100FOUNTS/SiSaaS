@@ -1,0 +1,30 @@
+{
+  "version": "0.0.0-PLACEHOLDER",
+  "description": "An idea goes in. A production-ready product comes out (SiSaaS command line)",
+  "homepage": "https://github.com/100FOUNTS/SiSaaS",
+  "license": "MIT",
+  "depends": "nodejs",
+  "url": "https://registry.npmjs.org/sisaas/-/sisaas-0.0.0.tgz",
+  "hash": "PLACEHOLDER-sha256-of-the-tarball",
+  "extract_dir": "package",
+  "installer": {
+    "script": [
+      "Push-Location $dir",
+      "npm install --omit=dev --ignore-scripts",
+      "Pop-Location",
+      "Set-Content -Path \"$dir\\sisaas.cmd\" -Value '@node \"%~dp0dist\\index.js\" %*' -Encoding ascii"
+    ]
+  },
+  "bin": "sisaas.cmd",
+  "checkver": {
+    "url": "https://registry.npmjs.org/sisaas/latest",
+    "jsonpath": "$.version"
+  },
+  "autoupdate": {
+    "url": "https://registry.npmjs.org/sisaas/-/sisaas-$version.tgz",
+    "hash": {
+      "url": "https://registry.npmjs.org/sisaas/$version",
+      "jsonpath": "$.dist.shasum"
+    }
+  }
+}
