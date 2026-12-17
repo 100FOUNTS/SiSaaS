@@ -27,6 +27,9 @@ function section(changelog, name) {
   return lines.slice(start + 1, length === -1 ? undefined : start + 1 + length).join('\n').trim()
 }
 
+// A release page is not served from the repo root, so the changelog's relative links would be dead there.
+const absoluteLinks = (text, base) => text.replace(/\]\((?!https?:|#)([^)\s]+)\)/g, `](${base}/$1)`)
+
 function problems({ plugin, rootPackage, cli, changelog, tag }) {
   const found = []
   if (rootPackage !== plugin) found.push(`package.json is ${rootPackage}, .claude-plugin/plugin.json is ${plugin}: they carry one version.`)
@@ -61,6 +64,8 @@ function selfTest() {
   for (const [name, input] of wrong) console.error(`✗ ${name}: ${JSON.stringify(problems(input))}`)
   const text = section(good.changelog, '1.1.0')
   if (text !== '- Old.') wrong.push(['notes'], console.error(`✗ the last section must stop at the link list, got ${JSON.stringify(text)}`))
+  const linked = absoluteLinks('[a](docs/A.md) [b](https://b.test) [c](#c)', 'https://r.test')
+  if (linked !== '[a](https://r.test/docs/A.md) [b](https://b.test) [c](#c)') wrong.push(['links'], console.error(`✗ only relative links become absolute, got ${linked}`))
   if (wrong.length) process.exit(1)
   console.log(`✓ ${cases.length} release fixtures judged as expected`)
 }
@@ -92,6 +97,9 @@ if (process.argv.includes('--self-test')) {
     for (const problem of found) console.error('✗ ' + problem)
     process.exit(1)
   }
-  if (notes) fs.writeFileSync(notes, section(changelog, plugin) + '\n')
+  if (notes) {
+    const { repository } = JSON.parse(read('.claude-plugin/plugin.json'))
+    fs.writeFileSync(notes, absoluteLinks(section(changelog, plugin), `${repository}/blob/${tag ?? 'main'}`) + '\n')
+  }
   console.log(tag ? `✓ ${tag} matches its versions and its changelog section` : `✓ harness ${plugin} has one version and a changelog section`)
 }
