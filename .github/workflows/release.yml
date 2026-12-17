@@ -1,0 +1,81 @@
+name: release
+
+# Pushing a tag vX.Y.Z publishes the GitHub release for that harness version, with its CHANGELOG
+# section as the notes. Steps for the person releasing: packaging/README.md.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  # First and alone because it takes seconds: a wrong tag should not wait for the whole suite.
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: The tag, the versions and the changelog agree
+        run: node scripts/check-release.js --tag "$GITHUB_REF_NAME"
+
+  # The same suite as a pull request, on the tagged commit: main stayed red for a week in
+  # 2026-12 and nothing would have stopped a release cut from it.
+  checks:
+    needs: version
+    uses: ./.github/workflows/harness-checks.yml
+
+  github:
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Publish the GitHub release
+        # An existing release for the tag (a draft, or a re-run of this job) is updated, not duplicated.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/check-release.js --tag "$GITHUB_REF_NAME" --notes "$RUNNER_TEMP/notes.md"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --verify-tag --draft=false --title "SiSaaS ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "SiSaaS ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+
+  # Off until the repository variable NPM_PUBLISH is 'true'. It uses npm trusted publishing (OIDC),
+  # so there is no token to store; npm has to be told about this workflow first.
+  npm:
+    if: vars.NPM_PUBLISH == 'true'
+    needs: github
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: cli
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # Trusted publishing needs Node >= 22.14 and npm >= 11.5.1; Node 24 carries both.
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Publish the CLI, unless this version is already on npm
+        # The CLI version moves on its own, so a harness release may have no new CLI to publish.
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$(npm view "sisaas@$version" version 2>/dev/null || true)" = "$version" ]; then
+            echo "sisaas@$version is already on npm"
+            exit 0
+          fi
+          npm ci
+          npm publish
