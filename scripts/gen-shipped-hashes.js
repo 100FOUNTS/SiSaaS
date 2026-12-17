@@ -11,6 +11,10 @@ const { COPY_DIRS, COPY_FILES, REPO_FILES, REPO_DIRS, copySource, copyHook } = r
 const root = path.join(__dirname, '..')
 const bundle = path.join(root, 'cli/template')
 const output = path.join(root, 'cli/src/data/shipped-hashes.json')
+// --out <file> writes the regenerated index elsewhere; the recorded versions are still read from `output`.
+const outFlag = process.argv.indexOf('--out')
+const target = outFlag === -1 ? output : process.argv[outFlag + 1]
+if (!target) throw new Error('--out needs a file path.')
 const digest = bytes => createHash('sha256').update(bytes).digest('hex').slice(0, 16)
 
 function currentFiles(dir, prefix = '') {
@@ -100,7 +104,7 @@ if (process.argv.includes('--check')) {
 
   const lines = [...hashes.keys()].sort().map(rel =>
     '  ' + JSON.stringify(rel) + ': ' + JSON.stringify([...hashes.get(rel)].sort()))
-  fs.mkdirSync(path.dirname(output), { recursive: true })
-  fs.writeFileSync(output, '{\n' + lines.join(',\n') + '\n}\n')
+  fs.mkdirSync(path.dirname(target), { recursive: true })
+  fs.writeFileSync(target, '{\n' + lines.join(',\n') + '\n}\n')
   console.log(`Generated shipped hashes for ${hashes.size} paths.`)
 }
