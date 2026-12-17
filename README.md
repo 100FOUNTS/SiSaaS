@@ -10,6 +10,10 @@
 
 Site: <https://100founts.github.io/SiSaaS/>
 
+<img src="docs/assets/panel.png" alt="The local panel: a red light that says it needs you, with the open question that blocks the definition gate; below, the Project Definition with a comment button beside each paragraph." width="900">
+
+<sub>The local panel (<code>sisaas panel</code>), in Spanish, with a fictional project.</sub>
+
 SiSaaS is a Claude Code plugin and a command-line tool (`sisaas`) that runs the decisions you should make before you build: who the product is for, whether they will pay, what the market already offers, the architecture, the legal exposure, the launch plan. Then it builds the product, one specified and tested feature at a time. It is a sequence of 18 named phases with gates between them.
 
 It is for founders and small teams who build with AI agents. The failure it targets is common: a polished app for a product nobody needs, built fast. A hook blocks every code write until you sign a Transition Gate, so before that point each session produces documents, not code.

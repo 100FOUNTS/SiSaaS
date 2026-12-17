@@ -25,6 +25,7 @@ Most of the project's design record is in Spanish (`docs/`); section references 
 - README diagrams (Mermaid) of the two harnesses joined by the Transition Gate and of the per-story EXPLORE to VERIFY loop, replacing the text drawing.
 - A one-page landing site in `site/`, deployed to GitHub Pages by `.github/workflows/pages.yml` when `site/` changes on `main`, and linked from the README.
 - A release workflow: pushing a `vX.Y.Z` tag runs every check and publishes the GitHub release with that version's section of this file. `scripts/check-release.js` refuses a tag that disagrees with the versions or leaves entries under Unreleased.
+- A screenshot of the local panel in the README.
 
 ### Fixed
 
