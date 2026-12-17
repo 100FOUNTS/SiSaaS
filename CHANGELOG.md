@@ -30,6 +30,7 @@ Most of the project's design record is in Spanish (`docs/`); section references 
 
 ### Fixed
 
+- The CLI starts on Node 18, the stated minimum. `chalk` 5 and `ora` 8 are ESM only, so every command failed there; it now uses `chalk` 4 and `ora` 5.
 - Windows: `sisaas setup` registers a command MCP clients can start when `sisaas` on PATH is an npm `.cmd` shim, `sisaas init --in-place` appends to a hidden `.gitignore` instead of failing, and `sisaas upgrade` can flush its journal.
 - CI on `main`: the shipped-hash check rewrote a file in `cli/src`, so the end-to-end step refused the built CLI as stale.
 
