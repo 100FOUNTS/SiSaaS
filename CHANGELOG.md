@@ -17,28 +17,11 @@ Most of the project's design record is in Spanish (`docs/`); section references 
 
 ## [Unreleased]
 
-### Added
-
-- macOS and Windows CI on Node 22, plus an Ubuntu job for the Node 18 minimum.
-- A shared support footer in the local panel with an HTTPS override and an option to hide it.
-- A README support badge, GitHub Sponsors and Stripe funding links, and a CI check that keeps the donation URL in sync.
-- Contributor Covenant Code of Conduct, a pull request checklist, and weekly Dependabot updates.
-- README diagrams (Mermaid) of the two harnesses joined by the Transition Gate and of the per-story EXPLORE to VERIFY loop, replacing the text drawing.
-- A one-page landing site in `site/`, deployed to GitHub Pages by `.github/workflows/pages.yml` when `site/` changes on `main`, and linked from the README.
-- A release workflow: pushing a `vX.Y.Z` tag runs every check and publishes the GitHub release with that version's section of this file. `scripts/check-release.js` refuses a tag that disagrees with the versions or leaves entries under Unreleased.
-- A screenshot of the local panel in the README.
-
-### Fixed
-
-- The CLI starts on Node 18, the stated minimum. `chalk` 5 and `ora` 8 are ESM only, so every command failed there; it now uses `chalk` 4 and `ora` 5.
-- Windows: `sisaas setup` registers a command MCP clients can start when `sisaas` on PATH is an npm `.cmd` shim, `sisaas init --in-place` appends to a hidden `.gitignore` instead of failing, and `sisaas upgrade` can flush its journal.
-- CI on `main`: the shipped-hash check rewrote a file in `cli/src`, so the end-to-end step refused the built CLI as stale.
-
-## [1.1.0] - 2026-12-10
+## [1.1.0] - 2026-12-18
 
 CLI package version: 0.2.0 (was 0.1.0).
 
-This is the first release after 1.0.0 (2026-07-28), so it carries everything built since: the work summarized in the roadmap from 2026-08-04 to 2026-11-18 and the interface and hardening batches of 2026-12-08 to 2026-12-10.
+This is the first release after 1.0.0 (2026-07-28), so it carries everything built since: the work summarized in the roadmap from 2026-08-04 to 2026-11-18 and the interface and hardening batches of 2026-12-08 to 2026-12-18.
 
 ### Added
 
@@ -100,6 +83,14 @@ This is the first release after 1.0.0 (2026-07-28), so it carries everything bui
   cross-project memory that is queried instead of re-read (Sprints 25 and 28).
 - **Harness checks in CI.** `.github/workflows/harness-checks.yml` (added 2026-08-10) runs the `scripts/check-*.js` checks on every
   push to `main` and every pull request. The harness had no CI of its own at 1.0.0.
+- macOS and Windows CI on Node 22, plus an Ubuntu job for the Node 18 minimum.
+- A shared support footer in the local panel with an HTTPS override and an option to hide it.
+- A README support badge, GitHub Sponsors and Stripe funding links, and a CI check that keeps the donation URL in sync.
+- Contributor Covenant Code of Conduct, a pull request checklist, and weekly Dependabot updates.
+- README diagrams (Mermaid) of the two harnesses joined by the Transition Gate and of the per-story EXPLORE to VERIFY loop, replacing the text drawing.
+- A one-page landing site in `site/`, deployed to GitHub Pages by `.github/workflows/pages.yml` when `site/` changes on `main`, and linked from the README.
+- A release workflow: pushing a `vX.Y.Z` tag runs every check and publishes the GitHub release with that version's section of this file. `scripts/check-release.js` refuses a tag that disagrees with the versions or leaves entries under Unreleased.
+- A screenshot of the local panel in the README.
 
 ### Changed
 
@@ -149,6 +140,9 @@ This is the first release after 1.0.0 (2026-07-28), so it carries everything bui
 - **Gate and CLI defects found by running them.** `gate approve` could write the wrong phase into a project; `sisaas init` exited 1
   on its own default value; the pre-commit hook never applied the architecture-boundary rules in layout v2 projects; and several
   checks only turned green on a developer machine and red on a clean checkout. CI had never passed until Sprint 20.
+- The CLI starts on Node 18, the stated minimum. `chalk` 5 and `ora` 8 are ESM only, so every command failed there; it now uses `chalk` 4 and `ora` 5.
+- Windows: `sisaas setup` registers a command MCP clients can start when `sisaas` on PATH is an npm `.cmd` shim, `sisaas init --in-place` appends to a hidden `.gitignore` instead of failing, and `sisaas upgrade` can flush its journal.
+- CI on `main`: the shipped-hash check rewrote a file in `cli/src`, so the end-to-end step refused the built CLI as stale.
 
 ### Security
 
