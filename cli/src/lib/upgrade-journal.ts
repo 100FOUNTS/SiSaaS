@@ -92,8 +92,10 @@ function validateJournal(cwd: string, journal: UpgradeJournal) {
 }
 
 function sync(path: string) {
-  if (process.platform === 'win32' && lstatSync(path).isDirectory()) return
-  const fd = openSync(path, 'r')
+  const windows = process.platform === 'win32'
+  if (windows && lstatSync(path).isDirectory()) return
+  // Windows flushes file buffers only through a handle with write access.
+  const fd = openSync(path, windows ? 'r+' : 'r')
   try { fsyncSync(fd) } finally { closeSync(fd) }
 }
 // Flush bytes before publishing the journal or declaring the transaction complete.

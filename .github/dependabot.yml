@@ -11,6 +11,15 @@ updates:
         update-types:
           - minor
           - patch
+    # The CLI supports Node 18 (cli/package.json engines). chalk 6 and tsup 9 need Node 22, and
+    # newer @types/node majors accept APIs that Node 18 lacks. Drop these when the minimum moves.
+    ignore:
+      - dependency-name: chalk
+        update-types: ['version-update:semver-major']
+      - dependency-name: tsup
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /

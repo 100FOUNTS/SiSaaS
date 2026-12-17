@@ -90,10 +90,9 @@ export const migrateLayoutCommand = new Command('migrate-layout')
       }
     }
 
-    // Same reason as in `init`: on Windows the dot does not hide anything —
-    // the attribute does.
+    // Hide harness directories in Explorer. Tools still need to rewrite Git's dotfiles.
     if (!opts.dryRun && process.platform === 'win32') {
-      for (const entry of [SISAAS_DIR, '.claude', '.github', '.gitignore', '.gitattributes']) {
+      for (const entry of [SISAAS_DIR, '.claude', '.github']) {
         try { execSync(`attrib +h "${join(cwd, entry)}"`) } catch { /* cosmetic */ }
       }
     }

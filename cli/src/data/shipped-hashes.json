@@ -124,7 +124,7 @@
   ".sisaas/scripts/check-db-write-errors.js": ["121c7d642d69a766","2b798be17302823e","c138c7b721c70694"],
   ".sisaas/scripts/check-ingestion-floors.js": ["d3c034f0020d36fa","e3e4c0f2a075c3cd"],
   ".sisaas/scripts/check-mcp-contract.js": ["0d4bbb29e1916484","351e75c1cee0a764","3c42c3255d483aeb","510b220393e751ea","580a49d8a65c6bc7","65c0ade780f73cba","95a690034e9e2692","a1ffaa85148fb0d1","bfcb1ea944838466"],
-  ".sisaas/scripts/check-mcp-secrets.js": ["736b994f8ec6ea9f","c87d3f708746ee2f"],
+  ".sisaas/scripts/check-mcp-secrets.js": ["736b994f8ec6ea9f","c87d3f708746ee2f","cd4c4666d1b5f8f6"],
   ".sisaas/scripts/check-migration-numbers.js": ["6ef69e89b46659e9","7da07d348df5aaa3"],
   ".sisaas/scripts/check-open-findings.js": ["09a9f85e4222918f","0c6fbc175c5a0696"],
   ".sisaas/scripts/check-open-markers.js": ["130d2faccdc56b81","495846fc51ab182a","694747291932fe70","b8575e638b6a2d7d"],

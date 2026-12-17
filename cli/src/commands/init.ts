@@ -4,7 +4,7 @@ import chalk from 'chalk'
 import ora from 'ora'
 import { execSync } from 'child_process'
 import { existsSync,
-         mkdirSync, writeFileSync, readFileSync, cpSync, lstatSync } from 'fs'
+         mkdirSync, appendFileSync, writeFileSync, readFileSync, cpSync, lstatSync } from 'fs'
 import { join,
          relative, resolve, sep } from 'path'
 import { Command as CommanderCommand } from 'commander'
@@ -504,14 +504,7 @@ export const initCommand = new Command('init')
     if (process.platform === 'win32') {
       try { execSync(`attrib +h "${join(projectDir, SISAAS_DIR)}"`) } catch { /* cosmetic */ }
       try { execSync(`attrib +h "${join(projectDir, '.claude')}"`) } catch { /* cosmetic */ }
-      // git and GitHub ignore the attribute entirely; only Explorer reads it.
-      // `.gitignore` is NOT in this list: it is written (or appended to) further down, and on
-      // Windows opening a hidden file for writing fails with EPERM — `init --in-place` over a
-      // project that already had one died right there, half-initialised. It hides itself
-      // after its own write, below.
-      for (const dotfile of ['.github', '.gitattributes']) {
-        try { execSync(`attrib +h "${join(projectDir, dotfile)}"`) } catch { /* cosmetic */ }
-      }
+      try { execSync(`attrib +h "${join(projectDir, '.github')}"`) } catch { /* cosmetic */ }
     }
     writeState(state, projectDir)
 
@@ -613,12 +606,15 @@ export const initCommand = new Command('init')
       // In place: the founder's ignore file stays theirs. Only the harness's own local-state
       // entries are appended, and only once — `.ss-work/` is the sentinel for the block.
       const current = readFileSync(gitignorePath, 'utf-8')
+      const eol = current.includes('\r\n') ? '\r\n' : '\n'
+      const separator = current && !current.endsWith('\n') ? eol : ''
+      // Older Windows installs may have hidden this file, which forbids truncating writes.
       if (!current.includes('.ss-work/')) {
-        writeFileSync(gitignorePath, current.replace(/\n*$/, '\n') +
-          '\n# SiSaaS — machine-local state, never project history\n' + GITIGNORE_HARNESS.join('\n'))
+        appendFileSync(gitignorePath, separator +
+          ['', '# SiSaaS — machine-local state, never project history', ...GITIGNORE_HARNESS].join(eol))
       } else {
         const missing = [LOG_IGNORE, UPGRADE_BACKUP_IGNORE].filter(line => !current.split(/\r?\n/).includes(line))
-        if (missing.length) writeFileSync(gitignorePath, current.replace(/\n*$/, '\n') + missing.join('\n') + '\n')
+        if (missing.length) appendFileSync(gitignorePath, separator + missing.join(eol) + eol)
       }
     } else {
       writeFileSync(gitignorePath, [...GITIGNORE_BASE, ...GITIGNORE_HARNESS].join('\n'))
@@ -630,11 +626,6 @@ export const initCommand = new Command('init')
       // Servers come from .sisaas/mcp-configs/sisaas-mcps.json, which references keys as ${NAME}.
       writeFileSync(mcpPath, JSON.stringify({ mcpServers: {} }, null, 2) + '\n')
     }
-    // Hidden only AFTER every write to it — see the attrib pass above for why.
-    if (process.platform === 'win32') {
-      try { execSync(`attrib +h "${gitignorePath}"`) } catch { /* cosmetic */ }
-    }
-
     writeInstalledManifest(projectDir, installedManifestContent(installedVersion, installedFiles))
 
     const existingRepo = existsSync(join(projectDir, '.git'))

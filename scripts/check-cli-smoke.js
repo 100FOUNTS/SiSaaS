@@ -431,7 +431,10 @@ try {
     const host = path.join(tmp, "existing-host")
     fs.mkdirSync(path.join(host, "docs"), { recursive: true })
     fs.writeFileSync(path.join(host, "README.md"), "# The founder's own README\n")
-    fs.writeFileSync(path.join(host, ".gitignore"), "node_modules/\n.env\n")
+    const gitignore = path.join(host, ".gitignore")
+    const existingRules = "node_modules/\r\n.env\r\n"
+    fs.writeFileSync(gitignore, existingRules)
+    if (process.platform === 'win32') execFileSync('attrib', ['+h', gitignore])
     fs.writeFileSync(path.join(host, "docs", "old-notes.md"), "kept\n")
 
     check("init <name> on an existing directory, no --in-place — refused, and told how", {
@@ -448,8 +451,8 @@ try {
     if (readme.includes("The founder's own README")) passes.push("in-place keeps the founder's README.md — the template's never replaces it")
     else failures.push("in-place overwrote README.md — a file that was already there must never be replaced")
 
-    const ign = fs.existsSync(path.join(host, ".gitignore")) ? fs.readFileSync(path.join(host, ".gitignore"), "utf8") : ""
-    if (ign.includes("node_modules/") && ign.includes(".ss-work/")) passes.push("in-place appends the harness block to an existing .gitignore, keeping the founder's lines")
+    const ign = fs.existsSync(gitignore) ? fs.readFileSync(gitignore, "utf8") : ""
+    if (ign.startsWith(existingRules) && ign.includes(".ss-work/\r\n")) passes.push("in-place appends the harness block to an existing .gitignore, keeping the founder's lines")
     else failures.push("in-place .gitignore is wrong — expected the founder's lines AND the harness block (.ss-work/)\n      got: " + JSON.stringify(ign.slice(0, 120)))
 
     if (fs.existsSync(path.join(host, "docs", "old-notes.md")) && fs.existsSync(path.join(host, "docs", "operations"))) passes.push("in-place merges docs/ — the founder's files and the template's scaffolding coexist")
@@ -469,7 +472,9 @@ try {
   {
     const host = path.join(tmp, 'existing-ignore')
     fs.mkdirSync(host)
-    fs.writeFileSync(path.join(host, '.gitignore'), 'node_modules/\n.ss-work/\n')
+    const gitignore = path.join(host, '.gitignore')
+    fs.writeFileSync(gitignore, 'node_modules/\n.ss-work/\n')
+    if (process.platform === 'win32') execFileSync('attrib', ['+h', gitignore])
     check('init --in-place with the existing harness ignore sentinel', {
       args: ['init', 'existing-ignore', '--dir', host, '--in-place', '--skip-git', '--no-gh'], cwd: tmp, wantCode: 0,
     })
