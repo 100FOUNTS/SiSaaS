@@ -16,13 +16,22 @@ in this repo; the tap's and the bucket's copies are the ones that get real value
 
 ## What a release does
 
-1. Bump `version` in `cli/package.json` and publish: `cd cli && npm publish` (its `prepublishOnly`
-   runs the typecheck and the build, so the tarball carries a fresh `dist/` and `template/`).
-2. Take the tarball URL `https://registry.npmjs.org/sisaas/-/sisaas-<version>.tgz` and its
+1. Bump the versions: the harness in `.claude-plugin/plugin.json` and the root `package.json`, and the
+   CLI in `cli/package.json` when it changed. In `CHANGELOG.md`, move everything under `[Unreleased]`
+   into a `## [X.Y.Z] - date` section that has a `CLI package version: A.B.C` line. Check it with
+   `node scripts/check-release.js --tag vX.Y.Z`, and merge it to `main`.
+2. Tag that commit: `git tag vX.Y.Z && git push origin vX.Y.Z`. `.github/workflows/release.yml` runs
+   every check on it and publishes the GitHub release with that section as its notes.
+3. npm: the same workflow publishes the CLI only when the repository variable `NPM_PUBLISH` is
+   `true`. Publish the first version by hand (`cd cli && npm publish`; its `prepublishOnly` runs the
+   typecheck and the build, so the tarball carries a fresh `dist/` and `template/`). Then add a
+   trusted publisher in the package settings on npmjs.com (repository `100FOUNTS/SiSaaS`, workflow
+   `release.yml`) and set the variable.
+4. Take the tarball URL `https://registry.npmjs.org/sisaas/-/sisaas-<version>.tgz` and its
    checksum: `curl -sL <url> | shasum -a 256`.
-3. Homebrew: in the tap's copy of `sisaas.rb`, set `url` and `sha256`. Check it with
+5. Homebrew: in the tap's copy of `sisaas.rb`, set `url` and `sha256`. Check it with
    `brew install --build-from-source ./sisaas.rb && brew test sisaas`.
-4. Scoop: in the bucket's copy of `sisaas.json`, set `version`, `url` and `hash`. `checkver` and
+6. Scoop: in the bucket's copy of `sisaas.json`, set `version`, `url` and `hash`. `checkver` and
    `autoupdate` can then keep it current (`checkver.ps1` in the bucket).
 
 Not verified yet: neither manifest has been installed on a real machine. Do that before the first

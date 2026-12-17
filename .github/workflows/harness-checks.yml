@@ -12,6 +12,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # release.yml runs this same suite on the tagged commit before it publishes.
+  workflow_call:
 
 jobs:
   contracts:
@@ -330,6 +332,13 @@ jobs:
       - name: CLI unit tests
         # Exercise state migrations, gate decisions, and risk classification on isolated fixtures.
         run: cd cli && npx vitest run --no-cache
+
+      - name: Release versions and changelog
+        # Catches plugin.json and package.json on different versions, a version with no CHANGELOG
+        # section, and (self-test) a tag that would publish the wrong or incomplete notes.
+        run: |
+          node scripts/check-release.js --self-test
+          node scripts/check-release.js
 
       - name: Distribution
         # A user who is not in this repo has to be able to install it. Catches: no marketplace.json
