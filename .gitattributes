@@ -27,12 +27,15 @@ commit-msg  text eol=lf
 # Keep the rest LF in the working tree too, so hashes and diffs match across
 # machines and the harness's sha256 gate log stays stable.
 *.js    text eol=lf
+*.cjs   text eol=lf
+*.mjs   text eol=lf
 *.ts    text eol=lf
 *.json  text eol=lf
 *.md    text eol=lf
 *.yml   text eol=lf
 *.yaml  text eol=lf
 *.feature text eol=lf
+.gitattributes text eol=lf
 
 # Binary — never touch
 *.png   binary

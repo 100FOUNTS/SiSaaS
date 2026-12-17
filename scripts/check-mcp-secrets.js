@@ -261,7 +261,7 @@ function envLine(name, value) {
   return `${name}="${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n')}"`
 }
 /**
- * Write in place. `init` hides .gitignore on Windows (`attrib +h`), and Windows refuses to open a
+ * Write in place. Older versions of `init` hid .gitignore on Windows, which refuses to open a
  * HIDDEN file for truncating creation — writeFileSync throws EPERM (measured on the first run of
  * this migration). Opening the existing file read-write and truncating it keeps the attribute.
  */

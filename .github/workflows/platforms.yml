@@ -1,0 +1,106 @@
+name: platform checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cli:
+    name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+        node: ['22']
+        include:
+          - os: ubuntu-latest
+            node: '18'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Install CLI dependencies
+        working-directory: cli
+        run: npm ci
+
+      - name: Typecheck and build the CLI
+        working-directory: cli
+        run: |
+          npx tsc --noEmit -p tsconfig.json
+          npm run build
+
+      - name: CLI unit tests
+        working-directory: cli
+        run: npx vitest run
+
+      - name: CLI smoke test
+        run: node scripts/check-cli-smoke.js
+
+      - name: Distribution package
+        run: node scripts/check-distribution.js
+
+      - name: Shipped bytes match published hashes
+        run: node scripts/gen-shipped-hashes.js --check
+
+      # The full harness covers check-guard-mode.js and check-panel.js, which need a POSIX PTY.
+      # check-upgrade-keeps-evidence.js also stays there because it asserts POSIX SIGKILL reporting.
+      - name: Blocking hooks
+        run: node scripts/check-guard-integrity.js
+
+      # Keep the real file symlink fixtures on the hosted Windows image, which enables Developer Mode.
+      - name: MCP client setup and stdio server
+        run: |
+          node scripts/check-setup.js
+          node scripts/check-mcp-server.js
+
+      - name: Upgrade preserves local edits
+        run: node scripts/check-upgrade-preserves-edits.js
+
+      - name: Install and run the CLI from Git Bash or Bash
+        env:
+          npm_config_audit: 'false'
+        run: |
+          temp_root="${RUNNER_TEMP:?}"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            temp_root="$(cygpath -u "$temp_root")"
+          fi
+          sandbox="$(mktemp -d "$temp_root/sisaas-install.XXXXXX")"
+          export HOME="$sandbox/home"
+          export npm_config_prefix="$sandbox/npm"
+          mkdir -p "$HOME" "$npm_config_prefix" "$sandbox/projects"
+          bin="$npm_config_prefix/bin"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            # Native Node uses USERPROFILE for os.homedir() and npm puts its shims at the prefix root.
+            export USERPROFILE="$(cygpath -w "$HOME")"
+            export npm_config_prefix="$(cygpath -m "$npm_config_prefix")"
+            bin="$sandbox/npm"
+          fi
+          bash install.sh --cli
+          export PATH="$bin:$PATH"
+          test "$(command -v sisaas)" = "$bin/sisaas"
+          sisaas --version
+          cd "$sandbox/projects"
+          sisaas init smoke-project --skip-git --no-gh
+          test -f smoke-project/.sisaas/state.json
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            cygpath -w "$bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Run the installed CLI from PowerShell
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: sisaas --version

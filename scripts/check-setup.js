@@ -154,8 +154,17 @@ try {
   put(executable, 'This file must never be executed by setup.')
   fs.chmodSync(executable, 0o755)
   const onPath = call(['setup', 'claude-code', '--project', project], { searchPath: bin })
-  assert.match(onPath, /sisaas.*found.*PATH/)
-  assert.deepEqual(JSON.parse(read(claude)).mcpServers.sisaas, { command: 'sisaas', args: launch.slice(2) })
+  const entry = JSON.parse(read(claude)).mcpServers.sisaas
+  if (process.platform === 'win32') {
+    assert.match(onPath, /Node.*sisaas.*shim.*PATH.*shell/i)
+    assert.deepEqual(entry, { command: launch[0], args: launch.slice(1) })
+    const run = spawnSync(entry.command, [entry.args[0], '--version'], { encoding: 'utf8' })
+    assert.equal(run.status, 0, run.stderr)
+    assert.equal(run.stdout.trim(), require('../cli/package.json').version)
+  } else {
+    assert.match(onPath, /sisaas.*found.*PATH/)
+    assert.deepEqual(entry, { command: 'sisaas', args: launch.slice(2) })
+  }
 
   for (const [agent, file] of [
     ['claude-code', path.join(home, '.claude.json')],

@@ -1,8 +1,13 @@
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { readProjectState, writeState } from '../src/lib/state'
+
+vi.mock('node:fs', async importOriginal => {
+  const fs = await importOriginal<typeof import('node:fs')>()
+  return { ...fs, openSync: vi.fn(fs.openSync) }
+})
 
 let root: string
 let stateFile: string
@@ -76,15 +81,11 @@ test('preserves the prior snapshot if staging the replacement fails', () => {
   const original = '{"project":"Before"}'
   writeFileSync(stateFile, original)
   const state = readProjectState(root)
-  // The staging file gets a random name, so block every new file in the directory instead.
-  const dir = join(stateFile, '..')
-  chmodSync(dir, 0o555)
+  // Windows directory modes cannot force a staging failure.
+  const failure = Object.assign(new Error('Cannot create staging file'), { code: 'EACCES' })
+  vi.mocked(openSync).mockImplementationOnce(() => { throw failure })
   state.project = 'After'
 
-  try {
-    expect(() => writeState(state, root)).toThrow()
-  } finally {
-    chmodSync(dir, 0o755)
-  }
+  expect(() => writeState(state, root)).toThrow(failure)
   expect(readFileSync(stateFile, 'utf8')).toBe(original)
 })

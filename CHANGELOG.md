@@ -19,6 +19,7 @@ Most of the project's design record is in Spanish (`docs/`); section references 
 
 ### Added
 
+- macOS and Windows CI on Node 22, plus an Ubuntu job for the Node 18 minimum.
 - A shared support footer in the local panel with an HTTPS override and an option to hide it.
 - A README support badge, GitHub Sponsors and Stripe funding links, and a CI check that keeps the donation URL in sync.
 - Contributor Covenant Code of Conduct, a pull request checklist, and weekly Dependabot updates.
@@ -29,6 +30,7 @@ Most of the project's design record is in Spanish (`docs/`); section references 
 
 ### Fixed
 
+- Windows: `sisaas setup` registers a command MCP clients can start when `sisaas` on PATH is an npm `.cmd` shim, `sisaas init --in-place` appends to a hidden `.gitignore` instead of failing, and `sisaas upgrade` can flush its journal.
 - CI on `main`: the shipped-hash check rewrote a file in `cli/src`, so the end-to-end step refused the built CLI as stale.
 
 ## [1.1.0] - 2026-12-10

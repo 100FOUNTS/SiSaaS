@@ -64,6 +64,8 @@ export function clientTarget(client: Client, project: string, global: boolean): 
 
 export function launcher(project: string): { launch: string[]; reason: string } {
   const windows = process.platform === 'win32'
+  const args = ['mcp', '--project', project]
+  const nodeLaunch = [process.execPath, resolve(__filename), ...args]
   const extensions = windows ? (process.env.PATHEXT || '.COM;.EXE;.BAT;.CMD').split(';') : ['']
   for (const dir of process.env.PATH?.split(delimiter) ?? []) {
     for (const extension of extensions) {
@@ -71,12 +73,16 @@ export function launcher(project: string): { launch: string[]; reason: string } 
       try {
         if (!statSync(candidate).isFile()) continue
         accessSync(candidate, windows ? constants.F_OK : constants.X_OK)
-        return { launch: ['sisaas', 'mcp', '--project', project], reason: "The 'sisaas' executable was found on PATH" }
+        // MCP clients can spawn executables directly, but npm's Windows shims require a shell.
+        if (windows && !/^\.(exe|com)$/i.test(extension)) {
+          return { launch: nodeLaunch, reason: "using Node and this CLI because the 'sisaas' shim on PATH requires a shell" }
+        }
+        return { launch: [windows ? candidate : 'sisaas', ...args], reason: "The 'sisaas' executable was found on PATH" }
       } catch { /* Try the next candidate. */ }
     }
   }
   return {
-    launch: [process.execPath, resolve(__filename), 'mcp', '--project', project],
+    launch: nodeLaunch,
     reason: "using Node and this CLI because 'sisaas' was not found on PATH",
   }
 }
