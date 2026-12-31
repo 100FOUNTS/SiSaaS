@@ -41,8 +41,8 @@ Describe the product type and constraints → get a stack recommendation with co
 - Vercel free tier: 100GB bandwidth — sufficient for MVP
 
 ### AGENTS.md and init.sh
-The spec for both (the 100-line cap, required contents, exit codes, idempotency) lives in
-`.sisaas/process/phases/phase-04-architecture.md` — one authoritative copy; do not restate it here.
+The spec for both (the 100-line cap, the format, what `init.sh` validates) lives in the
+`ss-architecture` agent, sections `AGENTS.md` and `init.sh`: do not restate it here.
 
 ### Security by design
 - RLS on every Supabase table that contains user data — no exceptions

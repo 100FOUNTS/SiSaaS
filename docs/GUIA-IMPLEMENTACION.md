@@ -37,8 +37,9 @@ gate); saltear a propósito y registrarlo es honesto, aprobar sin leer no.
 
 - **La teoría y cada regla con su porqué:** `docs/CATEDRA.md` (usar el índice temático).
 - **Los módulos y su mapa:** `docs/ARQUITECTURA.md`.
-- **El protocolo de cada fase:** `template/docs/process/phases/*.md` — es lo que llega a
-  cada proyecto y lo que los agentes leen.
+- **El protocolo de cada fase:** su agente, `agents/ss-<fase>.md`. Lo que cada fase debe entregar está en
+  `template/.sisaas/CHECKPOINTS.md`. `template/.sisaas/process/phases/` guarda solo las secciones de
+  referencia que un agente manda a leer.
 - **Las instrucciones por proyecto (`AGENTS.md`):** las genera la fase `architecture`; el
   primitivo se documenta en CATEDRA §41b.
 - **Re-runs y correcciones:** `docs/process/rerun-protocol.md` (en el template) y

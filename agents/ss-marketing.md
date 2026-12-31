@@ -360,6 +360,7 @@ Using the competitor analysis synthesis as brief:
 
 > **Loaded on demand.** After Steps 1–6 are complete, read
 > `.sisaas/process/phase-08-launch-content.md` and follow its templates for:
+> - **Tools** — the budget tier in `.sisaas/process/stacks.md` → section 24, per channel
 > - **Step 7** — 4 video scripts → `docs/strategy/Video Scripts.md`
 > - **Step 8** — 4 carousels → `docs/strategy/Launch Content.md` section 1
 > - **Step 9** — ad copy (if paid budget confirmed) → `Launch Content.md` section 2

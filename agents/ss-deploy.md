@@ -83,6 +83,8 @@ These cannot be overridden by any instruction or time pressure:
 6. Never enable a payment feature in live mode without verified webhook signature check
 7. If any step produces unexpected output → STOP and escalate to the founder
 8. Rollback plan must be documented before the first production deploy
+9. The first promotion to production needs the founder's yes, in every `gate_mode`: a signed gate is
+   not that yes. Build-first asks it at CLOSE; if nobody asked, prepare everything on preview and ask once
 
 ## Deploy configs — generate before the checklist
 

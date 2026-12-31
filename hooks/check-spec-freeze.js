@@ -522,7 +522,7 @@ process.stdin.on('end', () => {
       'lifts THIS gate and nothing else; `sisaas tweak done` writes the diff into\n' +
       'the record. Use it for a colour, a label, a notice, a dead control — not for\n' +
       'work that has a story waiting to be specced.\n\n' +
-      'Reference: docs/process/phases/phase-11-sdd.md\n';
+      'Reference: .sisaas/CHECKPOINTS.md → implementation section\n';
     process.stderr.write(reason);
     recordBlock({ hook: 'check-spec-freeze', tool, reason, target: filePath, projectRoot });
     process.exit(2);

@@ -324,6 +324,12 @@ jobs:
           npx tsc --noEmit -p tsconfig.json
           npm run build
 
+      - name: Phase knowledge and Stage 0
+        # A phase file no agent opens goes stale unseen (13 of 17 had), and a Stage 0 no gate
+        # waits for is never run. Runs the agents' own `sisaas ask` commands against the built CLI,
+        # so it comes after the build.
+        run: node scripts/check-phase-knowledge.js
+
       - name: Founder guard switch
         # Exercises the built CLI with a PTY and pipes, verifies the mode audit hash,
         # and checks that aliased control paths stay protected in light and off.

@@ -35,16 +35,6 @@
     "verification-before-completion": {
       "provider": "plugin:superpowers",
       "install": "/plugin install superpowers@claude-plugins-official"
-    },
-    "test-driven-development": {
-      "provider": "plugin:superpowers",
-      "install": "/plugin install superpowers@claude-plugins-official",
-      "note": "Bound by the Phase 11 process doc (Primary line), not by an agent — found the day check-skill-contract started scanning template/docs/process/phases/."
-    },
-    "requesting-code-review": {
-      "provider": "plugin:superpowers",
-      "install": "/plugin install superpowers@claude-plugins-official",
-      "note": "Bound by the Phase 11 process doc (Primary line), not by an agent."
     }
   },
   "base": {

@@ -35,6 +35,9 @@ remind you of:
   rule says it must; a deletion or retention promise doing what it claims. A legal obligation
   with no test is a legal obligation that silently regresses on the next deploy.
 
+**Dispatched with "walkthrough: …" during `implementation`?** Do only "The walkthrough" below on
+that surface, return its rows, and stop: no gate is required or signed.
+
 **If `build_shape` was `build-first`**, `implementation` already ran the whole suite and
 the PRD's critical journeys end to end: read `.sisaas/progress/build-test-report.md` first and
 do not repeat what it proves. This phase adds only what is missing from it — the states and
@@ -235,12 +238,18 @@ Not "does the flow complete". The suite answers that. Ask, on every surface a us
 ### Who runs it, and when
 
 **Per finished surface, not once at the end.** A walkthrough at phase 12 finds six weeks of
-accumulated defects at the worst possible moment. Run it when a surface becomes reachable.
+accumulated defects at the worst possible moment. Run it when a surface becomes reachable: `ss-leader`
+dispatches it per epic.
 
 **The founder is a valid walker — in this role, the best one.** The earlier instruction said
 "real users, not the founder", which is right for validating that the product SELLS and
 wrong for this: the founder is the only person who knows what the product is supposed to
 claim, and every one of the findings above turns on that knowledge.
+
+**It adds no stop of its own.** In a run that does not pause (`autonomous`, `build-first`), you walk the
+surface in the running app and return the rows; the founder's own walk joins the next stop that mode
+already has, the build-first CLOSE or the end-of-run summary. Until they do it, record it as pending,
+never as done.
 
 ### The output is backlog rows, not a report
 

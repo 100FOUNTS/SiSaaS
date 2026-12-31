@@ -134,24 +134,8 @@ for (const file of agentFiles) {
   }
 }
 
-// The phase PROCESS docs also bind skills — `Primary:`/`Secondary:` lines in
-// template/docs/process/phases/*.md. They were invisible to this check, which
-// produced the audit's strangest number: the manifest said obsidian-markdown
-// was declared by 16 agents, agents/ declared it ZERO times, and the 14 real
-// declarations lived here, unscanned. What a process doc names must resolve
-// exactly like what an agent names.
-const phasesDir = ['template/docs/process/phases', 'docs/process/phases']
-  .map(d => path.join(ROOT, d)).find(d => fs.existsSync(d))
-if (phasesDir) {
-  const phaseFiles = fs.readdirSync(phasesDir).filter(f => f.endsWith('.md'))
-  requireScope('phase process docs to scan for skill bindings', phaseFiles.length, 10)
-  for (const file of phaseFiles) {
-    const text = fs.readFileSync(path.join(phasesDir, file), 'utf-8')
-    for (const line of text.matchAll(/^\s*(?:Primary|Secondary):\s*(.+)$/gm)) {
-      for (const m of line[1].matchAll(/`([a-z][a-z0-9-]{2,})`/g)) record(m[1], `process:${file}`)
-    }
-  }
-}
+// Only agents bind skills. The phase process docs used to as well; check-phase-knowledge.js now
+// refuses that, so there is no second place to scan (CATEDRA §187).
 
 const installed = name =>
   fs.existsSync(path.join(SKILLS_DIR, name)) ||

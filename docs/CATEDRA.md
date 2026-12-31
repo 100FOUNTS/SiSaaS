@@ -72,6 +72,7 @@
 [§184](CATEDRA-CORRIDAS.md#184-el-fundador-puede-bajar-la-exigencia-de-las-guardas) El fundador puede bajar la exigencia de las guardas ·
 [§185](CATEDRA-CORRIDAS.md#185-achicar-antes-de-agregar-lo-que-se-adoptó-del-análisis-externo-y-lo-que-no) Achicar antes de agregar: lo adoptado del análisis externo y lo no ·
 [§186](CATEDRA-CORRIDAS.md#186-el-enlace-de-apoyo-va-al-pie-del-panel) El enlace de apoyo va al pie del panel ·
+[§187](CATEDRA-CORRIDAS.md#187-lo-que-nadie-ejecuta-sigue-afirmando-archivos-de-fase-huérfanos-y-un-stage-0-que-nadie-esperaba) Lo que nadie ejecuta sigue afirmando: archivos de fase huérfanos y Stage 0 ·
 [§80](CATEDRA-APLICADA.md#80-la-guarda-imposible-de-satisfacer) **La guarda imposible de satisfacer** ·
 [§81](CATEDRA-APLICADA.md#81-una-regla-que-sobrevive-a-su-razón) **Una regla que sobrevive a su razón** ·
 [§89](CATEDRA-APLICADA.md#89-una-restricción-permanente-no-es-historia) **Una restricción permanente no es historia**
@@ -2043,3 +2044,7 @@ nuevo que olvide el fallback, o una ruta escrita a mano en un agente en vez de l
 ## 186. El enlace de apoyo va al pie del panel
 
 → [CATEDRA-CORRIDAS.md, §186](CATEDRA-CORRIDAS.md#186-el-enlace-de-apoyo-va-al-pie-del-panel). Pruebas: `cli/test/panel-support.test.ts`, `scripts/check-support-link.js`.
+
+## 187. Lo que nadie ejecuta sigue afirmando: archivos de fase huérfanos y un Stage 0 que nadie esperaba
+
+→ [CATEDRA-CORRIDAS.md, §187](CATEDRA-CORRIDAS.md#187-lo-que-nadie-ejecuta-sigue-afirmando-archivos-de-fase-huérfanos-y-un-stage-0-que-nadie-esperaba). Prueba: `scripts/check-phase-knowledge.js`.

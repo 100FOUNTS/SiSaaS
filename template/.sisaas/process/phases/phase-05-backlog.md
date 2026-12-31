@@ -1,60 +1,7 @@
-# `backlog` — Backlog
+# `backlog` — reference sections
 
-## Purpose
-
-Create the complete product backlog with EARS acceptance criteria, effort estimates, dependencies, tier classification, and a formal MVP definition of done.
-
-## Session inputs
-`docs/strategy/Project Definition.md` · `docs/operations/Architecture.md` · `docs/strategy/PRD.md`
-
-## Required backlog structure
-
-### Epics first
-Group stories before prioritizing. Standard epics: Auth & Onboarding, Core Feature, Billing & Subscription, Settings, Infrastructure. Infrastructure is non-negotiable.
-
-### EARS acceptance criteria (per MVP story)
-```
-When [trigger condition], the system must [expected behavior]
-If [precondition], when [trigger], the system must [response]
-The system must [continuous invariant]
-```
-Each criterion maps 1:1 to a test assertion.
-
-### Per-story fields
-- ID (epic prefix + number)
-- Priority: MVP / Post-MVP
-- Tier: Free / Premium / Pro
-- Effort: hours or story points
-- Dependencies: story IDs that must complete first
-- Acceptance criteria in EARS format
-- AI/automation flag: does this story call an LLM or automate a multi-step process
-  (summary, classifier, agent, n8n flow, etc.)? If yes, mark it for `/ss-solution-design`
-  — that skill scopes which of the 14 harness building blocks the story needs (Full/
-  Lite/skip) before it reaches `implementation`.
-
-### 80/20 discipline
-MVP = minimum that a real user would pay for. Ask for each story: "Can we launch without this?" If yes → Post-MVP. Fewer MVP stories is always better.
-
-### Required story types
-- Feature stories (user-facing)
-- Technical stories (CI/CD, testing infra, env config, monitoring) — not optional
-- Non-functional: performance targets, security requirements, scalability
-
-### MVP definition of done
-"The MVP is launched when stories [IDs] are done AND a real user confirms it solves their problem."
-
-## Feature Tier Audit
-For every MVP feature: which plan (Free/Premium/Pro) and why. Free = acquisition hook. Premium = upgrade incentive. Pro = power user differentiator. Every feature in exactly one tier.
-
-## Output
-`docs/operations/backlog.md` · `docs/strategy/Feature Tier Audit.md`
-
-## Gate
-Stories in named epics ✅ · EARS criteria on all MVP stories ✅ · Effort estimates ✅ · Dependencies explicit ✅ · MVP definition of done ✅ · Technical stories present ✅ · Tier Audit complete ✅ · Real user identified for UAT ✅
-
-## Skills to activate
-Primary: `ss-backlog`, `writing-plans`, `obsidian-markdown`
-Conditional: `brainstorming`, `dispatching-parallel-agents`, `ss-solution-design`*
+> Reference sections only, opened by `ss-backlog`. The phase itself is defined by its agent and by
+> `.sisaas/CHECKPOINTS.md`; if this file and either of them disagree, they win.
 
 ## Archetype epic templates
 

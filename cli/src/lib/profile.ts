@@ -27,9 +27,9 @@ export const PROFILES: Record<Profile, ProfileAxes & { summary: string; when: st
     when: 'validating an idea before spending on code',
   },
   fast: {
-    rigor: 'light', gate_mode: 'assisted', build_shape: 'build-first',
+    rigor: 'light', gate_mode: 'auto', build_shape: 'build-first',
     implementation_mode: 'autonomous', testing_mode: 'batched', story_risk_default: 'low',
-    summary: 'all 12 phases at reduced depth · agent pre-checks gates, you sign · build everything, then test and review once',
+    summary: 'all 12 phases at reduced depth · you sign definition, refinement and the crossing into build, an agent signs the rest · build everything, then test and review once',
     when: 'speed; the product is tested end to end with the reference cases instead of story by story',
   },
   balanced: {

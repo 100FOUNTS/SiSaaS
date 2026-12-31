@@ -73,7 +73,7 @@ numbered; `design ∥ legal` and `backlog ∥ marketing` may run as parallel pai
 | `marketing` | `docs/strategy/Marketing GTM.md` + `docs/strategy/SEO Audit.md` |
 | `business` | One Pager, Lean Canvas, Business Plan, Risk Register |
 | `refinement` | All docs aligned + MVP backlog reconciled |
-| `viability` | `docs/strategy/Viability Assessment.md` (score ≥ 75 to proceed) |
+| `viability` | `docs/strategy/Viability Assessment.md` (below 75, the founder decides) |
 | ⚠️ | **Transition Gate** — human signs, zero code before this |
 | `implementation` | Code + passing tests (SDD, per story) |
 | `testing` | `docs/operations/Testing Plan.md` |

@@ -288,6 +288,10 @@ exit triggers:
 **Effort:** <hours> — and it must be a small fraction of the MVP's
 ```
 
+Then register it, so the crossing into build waits for the founder's answer:
+`sisaas ask add --id stage-0-result --question "What did Stage 0 return against its threshold?" --phase backlog --closable-by founder --blocks transition`
+Tell the founder it can start today, and keep going: no phase waits for it, in any mode.
+
 **Why this is a rule and not advice.** An MVP is cut against **the most expensive unknown**, not
 against the full product minus features. In one project the backlog committed **328h plus
 US$2,600–5,600 of legal — up to 100% of declared capital — before the single highest risk

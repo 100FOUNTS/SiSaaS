@@ -46,7 +46,7 @@ Most founders start coding before they have validated anything. SiSaaS makes tha
 - **6 project cores**: `software` (default), `hardware`, `model`, `research`, `business`, `concept`. Every phase runs for every core; what changes is the column each phase reads in `.sisaas/process/cores.md`.
 - **3 rigor levels**: `full`, `light` (all 12 strategy phases at reduced depth) and `reduced` (8 phases; cannot cross into build). `sisaas profile set` sets rigor and the other process axes with one word.
 - **12 product archetypes**: SaaS/Web App, Marketing Site, Mobile App, API, Internal Tool, Content Platform, E-commerce, Agency/White-label, IoT/Hardware, ERP/Odoo, Dashboards/Data, Immersive/AR-XR.
-- **26 ecosystem skills** (n8n, Odoo, FastAPI, Go, Stripe, DevOps, brand, marketing and more), declared in `skills-manifest.json`.
+- **24 ecosystem skills** (n8n, Odoo, FastAPI, Go, Stripe, DevOps, brand, marketing and more), declared in `skills-manifest.json`.
 - **Correction cascade, degraded mode, learning.** A correction in one phase propagates up and down the phases. A missing tool or API key is recorded and skipped, never a blocker. `ss-learn` captures cross-project patterns and proposes harness improvements.
 
 ## How it works

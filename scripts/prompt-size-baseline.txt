@@ -47,3 +47,9 @@ allow	skills/ss-learn/SKILL.md	+600	criterio explícito de qué merece ser lecci
 allow	skills/ss-learn/SKILL.md	+240	Complete the reported 840-byte lesson criteria adoption alongside its existing 600-byte allowance
 allow	skills/ss-learn/SKILL.md	+335	Integrate exact-pattern resolution and canonical-name lookup without dropping either workflow
 allow	agents/ss-leader.md	+322	Named delegation reasons and diagnosed partial outcomes route the next correction
+allow	agents/ss-leader.md	+986	Stage 0 question at the Transition Gate and the per-epic walkthrough dispatch (CATEDRA §187)
+allow	agents/ss-refinement.md	+364	The conservative position Stage 0 takes when it has no result yet (CATEDRA §187)
+allow	agents/ss-backlog.md	+301	Register Stage 0 as the founder question that holds the crossing (CATEDRA §187)
+allow	agents/ss-leader.md	+748	Which stops each mode keeps, so auto and autonomous do not pause where they said not to (CATEDRA §187)
+allow	agents/ss-spec-author.md	+372	Which stops each mode keeps, so auto and autonomous do not pause where they said not to (CATEDRA §187)
+allow	agents/ss-testing.md	+526	Which stops each mode keeps, so auto and autonomous do not pause where they said not to (CATEDRA §187)
