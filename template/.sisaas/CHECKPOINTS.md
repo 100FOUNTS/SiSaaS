@@ -33,8 +33,8 @@
 > settles: legal exposure is not reversible with a commit and does not scale down with project
 > size, and whoever decides go/stop should not be whoever produced the argument. If your project
 > runs in `auto` at `full` rigor, treat those two gates as founder business anyway. At `light` or
-> `reduced` rigor under `auto`, the founder already traded that stop for speed at `init` (recorded in
-> `state.json.axis_reasons`): the agent signs `--by-agent` with the exposure summary in `--reason`
+> `reduced` rigor under `auto`, the founder already traded that stop for speed by choosing the `fast`
+> profile or the axis (`state.json.axis_origins`): the agent signs `--by-agent` with the exposure summary in `--reason`
 > (ruling 2026-08-27).
 
 > **`state.json.rigor`** — three levels. `reduced` runs 8 phases (no `legal`, `marketing`,
@@ -332,6 +332,7 @@
       phase that could see it ran after the freeze
 - [ ] **Stage 0 resolves the assumption** rather than partially informing it: it cannot return
       "inconclusive", and it does not require the product to exist
+- [ ] **Stage 0 is registered** as the founder question `stage-0-result`, blocking `transition`
 - [ ] **If there is no unresolved fatal assumption, that is stated explicitly** and Stage 0 is
       skipped on the record, never by omission. A Stage 0 invented to satisfy this box is worse
       than none
@@ -463,7 +464,8 @@
       detail and graded `derived`. A full-product figure was never used as the MVP's
 - [ ] **Every phase that handed over a single unlabelled scale is named as a finding** — phase,
       figure, missing scale — in the assessment and in a handoff entry addressed to that phase
-- [ ] Total score ≥ 75 to proceed (50–74 = pivot, < 50 = discard)
+- [ ] Total score reported against its band (≥ 75 proceed, 50–74 pivot, < 50 discard). The bands are
+      an uncalibrated convention: below 75 the founder decides, and that decision is recorded
 - [ ] If 50–74: lowest criterion identified and phase to revisit specified
 - [ ] If < 50: discard reason documented
 - [ ] **Human validation signed:** founder confirms score and decision
@@ -474,7 +476,7 @@
 ## refinement — Refinement
 
 > ⛔ **Human-only gate.** `--by-agent` exits 1 in every `gate_mode`. This is where every ruling
-> lands and where the MVP backlog is frozen — the agent that reconciled the contradictions is
+> lands and where the MVP backlog is reconciled — the agent that reconciled the contradictions is
 > the wrong one to certify that they are reconciled.
 
 - [ ] **Every phase the correction cascade touched was actually re-run.** For each
@@ -510,13 +512,13 @@
       `assumed_position`, `direction: conservative`, and a `revisit_trigger`, recorded in
       `docs/strategy/Open Questions.md`. **No question touching scope may be left open**: a
       freeze over a scope nobody settled looks decided and is not
-- [ ] **MVP backlog frozen and signed by the founder**
+- [ ] **MVP backlog reconciled and signed by the founder** (`backlog_state: reconciled`)
 - [ ] `sisaas gate verify` exits 0 — every document is byte-identical to what its
       gate signed. A modified document means the signature no longer covers what is
       on disk: either re-approve that gate to re-sign it, or revert the change.
       Never enter the Transition Gate with an approval covering content nobody signed
-- [ ] **Output:** `docs/operations/backlog.md` frozen — plus the final version of every
-      earlier document, each already witnessed by its own gate. The frozen backlog is
+- [ ] **Output:** `docs/operations/backlog.md` reconciled — plus the final version of every
+      earlier document, each already witnessed by its own gate. The reconciled backlog is
       the one document this phase produces rather than revises, and it is what `implementation`
       builds from, so it is the hash that has to exist here.
 
@@ -547,6 +549,10 @@
       not a pass mark: this gate is human-signed precisely so a person decides what a number
       nobody has validated means. A hard ≥75 would make a below-bar project permanently unable
       to reach Harness 2 on the strength of a figure the harness itself calls provisional
+- [ ] **If the backlog has a Stage 0, whoever signs knows what it returned.** Under `gate_mode: human`
+      the founder answered `stage-0-result`: the result against the threshold, or building without it
+      and why. Under `assisted` / `auto` the assumed position is enough: `gate review` prints it and
+      this signature accepts it
 - [ ] MVP backlog reconciled (`backlog_state: reconciled`) with the reconciliation block signed
       by the founder in `docs/operations/backlog.md` — the freeze itself is what signing THIS
       gate performs, so demanding it beforehand was circular

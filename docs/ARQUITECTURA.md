@@ -261,8 +261,8 @@ stateDiagram-v2
     state "TRANSITION GATE" as TG
     Refinement --> TG
 
-    TG --> Refinement : viability &lt; 75<br/>o backlog sin congelar<br/>o sin firma humana
-    TG --> H2 : viability &ge; 75<br/>backlog congelado<br/>FIRMA HUMANA
+    TG --> Refinement : el fundador decide recortar<br/>o backlog sin reconciliar<br/>o sin firma humana
+    TG --> H2 : viability documentada<br/>FIRMA HUMANA<br/>congela el backlog
 
     state "HARNESS 2 — construir" as H2 {
         direction TB
@@ -581,7 +581,7 @@ flowchart TB
     P9 --> P10
   end
 
-  TG{{"⛔ TRANSITION GATE 🔒<br/>viability ≥ 75 · backlog congelado · FIRMA HUMANA"}}
+  TG{{"⛔ TRANSITION GATE 🔒<br/>viability documentada · Stage 0 respondido o aceptado · FIRMA HUMANA → congela el backlog"}}
   P10 --> TG
 
   subgraph H2["HARNESS 2 — construir"]

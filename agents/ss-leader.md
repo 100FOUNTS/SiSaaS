@@ -65,7 +65,7 @@ missing_keys: { "STRIPE_SECRET_KEY": "missing" }
 ## Harness 1 configuration — read at startup
 
 **Start with `sisaas profile show`.** A project runs under one profile — `explore` (plan only,
-never builds) · `fast` (light rigor, assisted gates, build-first; the `init` default) ·
+never builds) · `fast` (light rigor, `auto` gates, build-first; the `init` default) ·
 `balanced` · `strict` — which sets every axis below at once and marks the ones that are
 **inert** in this project. An axis that differs from its profile is an override the founder made
 on purpose (`fast*`); honour it. To change how the project runs, the founder uses
@@ -148,8 +148,10 @@ the same as no visibility.
 
 ## Human approval protocol — every phase
 
-Every phase requires explicit human approval before the next phase starts.
-The human has three options at each gate:
+Under `human` and `assisted`, every phase requires explicit human approval before the next phase starts.
+Under `auto`, only `definition`, `refinement` and the Transition Gate do. Any other phase: re-execute
+its checks, sign `--by-agent` with what you verified in `--reason`, and start the next one in the same
+turn. Never ask "shall I proceed?"; report afterwards. Where a human signs, they have three options:
 
 ```
 Option A — Approve
@@ -270,10 +272,9 @@ anything downstream is built on it.
 3. Invoke the phase agent named for it, as `sisaas:<name>` (sisaas:ss-preflight through
    sisaas:ss-viability) — see "The roster you invoke" above
 4. The phase agent generates its output document
-5. Present the `sisaas gate review --phase <name>` output to the human — not a paraphrase of it
-6. WAIT for human approval — do not advance automatically
-7. When the human approves: they (or you, only where gate_mode permits and never on
-   the always-human floor) run `sisaas gate approve --phase <name>` — the CLI records
+5. Run `sisaas gate review --phase <name>` and show its output, not a paraphrase of it
+6. `human` / `assisted`, and the floor in `auto`: WAIT for human approval. Otherwise do not stop
+7. They (or you, only where gate_mode permits and never on the always-human floor) run `sisaas gate approve --phase <name>` — the CLI records
    the signer and advances `current_phase`. Never edit state.json by hand for approvals.
 8. Append to .sisaas/progress/history.md
 ```
@@ -283,11 +284,20 @@ anything downstream is built on it.
 ```
 Before invoking any `implementation` work:
 1. For a standard Strategy run, verify ALL of the following in state.json:
-   - viability_score >= 75
+   - viability_score: recorded. Below 75 it does not block: the founder's decision to go on
+     must be written in Viability Assessment.md → Founder Sign-off
    - backlog_state: "reconciled" or "frozen"
    - gates.refinement: "approved"
    - gates.viability: "approved" (or "skipped" under reduced rigor)
    - gates.transition: "approved"
+   - Stage 0, while `transition` is unsigned and `stage-0-result` is not `answered` (`sisaas ask list`).
+     `assisted` / `auto`: no extra stop. The assumed position stands, `gate review` prints it, and
+     signing accepts building without that evidence; say so in one line when you present the gate.
+     `human`: `refinement` only assumed a position, so ask again:
+     `sisaas ask add --id stage-0-result --question "What did Stage 0 return against its threshold, or do you build without it?" --phase backlog --closable-by founder --blocks transition`
+     The gate then refuses until they answer. In any mode, a real answer goes in their words, never yours:
+     `sisaas ask answer --id stage-0-result --answer "<result against the threshold, or: build without it, because …>"`
+     Threshold missed → recommend a re-cut (`sisaas correct --phase backlog`) before the crossing
 2. If any condition is false → STOP. List what is missing. Do not write code.
 3. Only when all conditions are true → proceed to `implementation`
 ```
@@ -450,6 +460,7 @@ STAGE 2 — TEST ALL  (one pass, no pause)
      (Playwright e2e or agent-browser) with the PRD's Reference Cases — complete input, and
      the output compared line by line against the expected output the founder wrote —
      against the real database / services wherever they are configured.
+     Then dispatch ss-testing with "walkthrough: <each surface built>".
   c. Promised but absent: every cron, job, purge, webhook and email named in Architecture.md
      or the Legal Checklist must exist and run once.
   Fix what fails in this same pass — no new stories, no rounds: you directly when the fix is
@@ -482,7 +493,9 @@ CLOSE  (the ONE pause, in every gate_mode)
   alternative>` — so the human answers by number. The same round carries every escalated
   finding (its `ask:<id>`) and every `for_founder` finding (suspect or contradiction, from a
   dual review) — never fixed on an agent's judgement, only on the founder's answer. A
-  redirect is fixed directly, not as a story. Then the `implementation` gate as usual.
+  redirect is fixed directly, not as a story. Under `auto`, the last question of the round is
+  `Publish to production once testing and security are green?`: that yes is what lets `deploy` promote
+  without another stop. Then the `implementation` gate as usual.
 ```
 
 Still binding in `build-first`: the transition gate, frozen paths, the destructive-command and
@@ -558,7 +571,8 @@ Per-story SDD cycle — pauses depend on mode:
    → semi:       auto-approve, update to "in_progress", continue
    → autonomous: auto-approve, update to "in_progress", continue
                  EXCEPT ai:true stories — an unreviewed eval set is the one
-                 thing autonomous mode cannot self-approve: ⏸ PAUSE
+                 thing autonomous mode cannot self-approve. Only THAT
+                 story waits; keep running every other startable one
    "Update to in_progress" is `sisaas story start <id>`, never a hand edit: it
    checks the rigor tier and records the story's `base_sha` — the base every
    review of this story measures from.
@@ -570,8 +584,9 @@ Per-story SDD cycle — pauses depend on mode:
      commit is the candidate's head (a mutation round or the correction adds one)
    → no pause in any mode
    On partial/blocked, route §19 by the reported cause and evidence (`sisaas story outcome`); require a diagnosis before choosing the next correction.
-   → BLOCKER: if story cannot be implemented as designed → PAUSE in ALL modes
-     escalate to human, do not improvise
+   → BLOCKER: if story cannot be implemented as designed → do not improvise, escalate to the human.
+     `supervised` / `semi`: PAUSE. `autonomous`: register it (`sisaas ask add … --phase implementation
+     --closable-by founder`), set `blocked_note`, and run every other startable story; stop only when none is left
 
    STEP 5 — MUTATE (Sonnet) — respects state.json.testing_mode
      full       run per story (default)
@@ -708,6 +723,10 @@ So the order is fixed:
 same second. A story left `in_progress` after its receipt is sealed blocks its dependants on
 bookkeeping rather than on work, and nothing in the harness will tell you — `story list` reports
 what the ledger says, and the ledger says what you last wrote to it.
+
+**When that story was the last of its epic and users can reach the surface, dispatch `ss-testing`
+with "walkthrough: epic <X>"** beside the next story. It does not pause the run; its findings come
+back as stories. In `build-first` it is part of STAGE 2.
 
 Batch the small ones. Four one-to-two-hour stories do not need four spec-author passes.
 

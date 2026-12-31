@@ -2,14 +2,14 @@
 
 > An idea goes in. A production-ready product comes out.
 
-**Stack:** defined in `architecture` — see `.sisaas/process/phases/phase-04-architecture.md`
-**Tests:** defined in `testing` — see `.sisaas/process/phases/phase-12-testing.md`
+**Stack:** defined in `architecture` — see `docs/operations/Architecture.md`
+**Tests:** defined in `testing` — see `docs/operations/Testing Plan.md`
 **Conventions:** `docs/operations/conventions.md`
 **Architecture:** `.sisaas/process/architecture.md`
 **Project core:** `state.json.core` → `.sisaas/process/cores.md`
 **Transferable patterns:** `.sisaas/process/transferable-patterns.md` — considered at `architecture` Step 5b
 **Tooling per phase:** `.sisaas/process/tooling-by-phase.md` — which MCP/skill/CLI each phase needs, when it installs, and what it costs
-**Phase knowledge:** `.sisaas/process/phases/`
+**Phase knowledge:** each phase's agent. `.sisaas/process/phases/` holds only the reference sections an agent sends you to
 **Mutation testing:** `implementation` MUTATE step — `ss-mutation` — runs after IMPLEMENT, before VERIFY
 **Handoff:** `delivery` — `ss-delivery` — runs after `deploy` for all projects
 **Growth:** `growth` — `ss-growth` — optional post-launch growth strategy
@@ -59,8 +59,8 @@ black box.
   step there so it survives any compaction or session close. Use /compact manually when
   context feels noisy. Never rely on chat history as memory — only files persist.
 - Activate 1–2 skills per task. Never load all skills simultaneously.
-- Never advance to the next phase without the human approving the gate.
-- Never write code before the Transition Gate (`refinement` → `implementation`) is approved.
+- Never advance past an unsigned gate. `gate_mode` says who signs: a person under `human` / `assisted`; under `auto`, only `definition`, `refinement` and the Transition Gate need one.
+- Never write code before the Transition Gate (`viability` → `implementation`) is approved.
 - Document blockers in `.sisaas/progress/current.md` — never improvise solutions.
 
 ## Token discipline
@@ -135,7 +135,7 @@ in parallel (`design` ∥ `legal`, `backlog` ∥ `marketing`).
 | `backlog` ∥ `marketing` | `ss-backlog` · `ss-marketing` + `ss-seo` | `docs/operations/backlog.md` + `docs/strategy/Feature Tier Audit.md` · `docs/strategy/Marketing GTM.md` + `docs/strategy/SEO Audit.md` (brand comes from `design`) |
 | `business` | `ss-business` | `docs/` folder |
 | `refinement` | `ss-refinement` | all docs aligned + backlog reconciled |
-| `viability` | `ss-viability` | `docs/strategy/Viability Assessment.md` (score ≥ 75) |
+| `viability` | `ss-viability` | `docs/strategy/Viability Assessment.md` (below 75, the founder decides) |
 | ⚠️ TRANSITION GATE | human signs — freezes the backlog | see `.sisaas/CHECKPOINTS.md` |
 | `implementation` | `ss-leader` → `ss-spec-author` → `ss-implementer` → `ss-reviewer` | passing tests |
 | `testing` | `ss-testing` | `docs/operations/Testing Plan.md` |
@@ -145,4 +145,4 @@ in parallel (`design` ∥ `legal`, `backlog` ∥ `marketing`).
 | `growth` (optional) | `ss-growth` | `Growth Strategy.md` + `Growth Metrics.md` |
 | ∥ Grants | `ss-grants` | `grants.md` (parallel — starts from `definition`) |
 
-See `.sisaas/process/phases/` for the full knowledge base of each phase.
+What each phase must deliver is in `.sisaas/CHECKPOINTS.md`; how it works is in its agent.

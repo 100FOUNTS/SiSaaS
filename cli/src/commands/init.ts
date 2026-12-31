@@ -258,7 +258,7 @@ export const initCommand = new Command('init')
     if (typed('testing') && opts.testing !== prof.testing_mode && opts.testing !== 'full') {
       needsReason.push(`--testing ${opts.testing} (mutation testing ${opts.testing === 'unit-only' ? 'never runs' : 'is deferred to the end of the batch'})`)
     }
-    if (typed('gateMode') && opts.gateMode !== prof.gate_mode && opts.gateMode !== 'human') {
+    if (typed('gateMode') && GATE_MODES.indexOf(opts.gateMode) > GATE_MODES.indexOf(prof.gate_mode)) {
       needsReason.push(`--gate-mode ${opts.gateMode} (${opts.gateMode === 'auto' ? 'an agent signs where permitted' : 'an agent pre-checks the gates'})`)
     }
     if (needsReason.length > 0 && !reason) {
@@ -342,6 +342,13 @@ export const initCommand = new Command('init')
     // A warning printed once at `init` and a flag recorded in `state.json` are not the same
     // control: the first scrolls past, the second is still there in six weeks.
     const coherence: [string, string][] = []
+    // The default profile delegates signatures, so nobody may learn it from a signed gate.
+    if (opts.gateMode === 'auto' && opts.rigor !== 'reduced') {
+      coherence.push([
+        'gate-mode: auto',
+        `an agent signs every gate except ${ALWAYS_HUMAN_GATES.join(', ')} — including legal, viability and security. To sign them all yourself: sisaas axis set gate_mode human --reason "<why>"`,
+      ])
+    }
     if (opts.rigor !== 'full' && opts.gateMode === 'human' && profile !== 'explore') {
       coherence.push([
         `rigor: ${opts.rigor} + gate-mode: human`,

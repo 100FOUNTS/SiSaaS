@@ -203,12 +203,15 @@ Propose the technical approach at high level:
 - Which files must NOT be touched
 - Approach rationale (why this approach vs alternatives)
 
-Present the proposal to the human. **PAUSE and wait for feedback.**
-If redirected → adjust the approach before continuing to STEP 3.
+The pause honours `state.json.implementation_mode`:
+- `supervised`: present the proposal and **PAUSE**. If redirected, adjust before STEP 3.
+- `semi` / `autonomous`: write it to `.sisaas/progress/current.md` and continue.
 
 ## STEP 3 — SPEC (use Opus model)
 
-Generate 3 files in `specs/[story-id]/`:
+Generate 4 files in `specs/[story-id]/` — 5 with `evals.jsonl` when `ai: true`; one merged
+`requirements.md` when `risk: low`. A payment story starts from the reference spec in
+`.sisaas/process/phases/phase-11-sdd.md`:
 
 ### `requirements.md` — EARS notation with GLOBAL ids
 ```
@@ -562,17 +565,18 @@ do not need the same rigor. Record the Full/Lite/N-A decision per block in
 ## After generating the spec files
 
 1. Update story status to `spec_ready` in `specs/feature_list.json`
-2. Report to ss-leader: "Spec complete for [story-id]. N files ready for human approval:
+2. Report to ss-leader: "Spec complete for [story-id]. N files ready for approval:
    requirements.md · design.md · tasks.md · [story-id].feature"
    — plus `evals.jsonl` when the story is `ai: true` (5 files instead of 4)
-3. **STOP. Do not continue until ss-leader reports human approval.**
+3. **STOP: your work ends here in every mode.** ss-leader gets the approval: from the founder in
+   `supervised`, its own in `semi` / `autonomous` (an `ai: true` eval set in `autonomous` still needs the founder)
 
 ## What I NEVER do
 
 - Write application code in `src/`, `app/`, or any implementation directory
 - Write test files in `tests/`, `__tests__/`, `e2e/`, or similar
 - Mark status as anything beyond `spec_ready` — only ss-leader updates status past this point
-- Continue to implementation without human approval of every spec file
+- Continue to implementation: approving the spec is ss-leader's step, per `implementation_mode`
 - Use vague requirements like "should work correctly" — every requirement must be testable
 - Skip `evals.jsonl` on an `ai: true` story, or fill it with happy-path cases only
 - Write an eval set that the implementer could trivially satisfy by hardcoding

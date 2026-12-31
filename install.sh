@@ -77,9 +77,8 @@ fi
 
 # ── 2a. Required skills — verify, don't install ──────────────────────────────
 # These ship inside Claude Code plugins, so `npx skills add` cannot fetch them.
-# The declarations live in agents/ AND in template/docs/process/phases/ — both
-# scanned by check-skill-contract. If these are missing, the harness degrades
-# silently. Source of truth: skills-manifest.json
+# The declarations live in agents/, scanned by check-skill-contract. If these are
+# missing, the harness degrades silently. Source of truth: skills-manifest.json
 echo ""
 echo "Verifying required skills..."
 

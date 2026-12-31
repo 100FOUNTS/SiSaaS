@@ -729,8 +729,8 @@ true, as it is of every gate.
 **What changed on 2026-08-10, and what did not.** `viability` **left `ALWAYS_HUMAN_GATES`**; the
 floor is now `definition`, `refinement` and the Transition Gate. So in `gate_mode: auto` the CLI
 will accept `--by-agent` here. **Do not use it without the founder saying so in this session** —
-except under `auto` with `rigor: light` or `reduced`, where the founder said so at `init` with a
-recorded `--reason` (ruling 2026-08-27): there the ORCHESTRATOR, never this agent, signs
+except under `auto` with `rigor: light` or `reduced`, where the founder said so by choosing
+the `fast` profile or the axis (ruling 2026-08-27): there the ORCHESTRATOR, never this agent, signs
 `--by-agent` after recomputing the weighted score itself, with the score and band in `--reason`.
 The reason this gate was on the floor has not stopped being true: viability is the decision to
 continue or stop, and an agent scoring its own research and then signing off on the score is not

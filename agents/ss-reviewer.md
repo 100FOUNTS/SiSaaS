@@ -195,7 +195,7 @@ decide where your budget goes; they never lower what the steps below require.
     access on every table it reads or writes, session handling (expiry, rotation, logout)
   - `permissions` — role checks enforced server-side, never taken from the client
   - `payments` — idempotency, the webhook signature verified before any processing, amounts
-    computed on the server
+    computed on the server; the 12 checks in `.sisaas/process/phases/phase-11-sdd.md`
   - `data_loss` — the migration is reversible, a backup precedes anything destructive, no
     destructive default
   - `data_exposure` — personal data in logs, exports and responses

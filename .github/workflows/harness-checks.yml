@@ -101,6 +101,11 @@ jobs:
         # four positions after it. Nothing could see it: every violation is prose.
         run: node scripts/check-phase-contract.js
 
+      - name: Phase knowledge and Stage 0
+        # A phase file no agent opens goes stale unseen (13 of 17 had), and a Stage 0 no gate
+        # waits for is never run. Runs the agents' own `sisaas ask` commands against the built CLI.
+        run: node scripts/check-phase-knowledge.js
+
       - name: Doctrine sync
         # CATEDRA.md describes the harness; nothing verified it still did. It claimed 18
         # gates against a template holding 19 — found the first time this check ran.

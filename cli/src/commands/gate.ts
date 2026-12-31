@@ -13,7 +13,7 @@ import { readState, writeState, parsePhaseArg, nextPhase, LAST_PHASE, ALWAYS_HUM
          GateApprovalEntry, GateLogEntry, isGateApproval, gateLedger, CRITERIA_FILE, RECORD_FILE, harnessVersion,
          PHASE_LABELS, SiSaaSState, NON_BUILDING_RIGOR } from '../lib/state'
 import { projectDocs, relPath, readFacts, Fact } from '../lib/facts'
-import { outstandingWork, unpositionedQuestions } from './ask'
+import { outstandingWork, positionsAcceptedAtCrossing, unpositionedQuestions } from './ask'
 import { personaRoster, personaLeaks } from '../lib/persona'
 import { headCommit } from '../lib/review-git'
 
@@ -920,6 +920,9 @@ export function approveGate(opts: ApprovalOptions, context: GateActionContext): 
       log(chalk.gray(state.transition_sha
         ? `   transition_sha ${state.transition_sha.slice(0, 12)} — the base \`sisaas review assess\` measures the first build slice from`
         : '   transition_sha: null — not a git repository, so no commit marks the crossing'))
+      for (const a of positionsAcceptedAtCrossing(root)) {
+        log(chalk.yellow(`   Accepted without an answer: ${a.id} — ${a.position}`))
+      }
     }
     log(chalk.gray(`   Run 'sisaas status' to see the full state.`))
     return 'approved'
@@ -1476,6 +1479,17 @@ gateCommand
     if (ALWAYS_HUMAN_GATES.includes(key)) {
       console.log('')
       console.log(chalk.yellow('  ⛔ Always-human gate — no agent can sign this, in any mode'))
+    }
+
+    const accepted = key === TRANSITION_GATE ? positionsAcceptedAtCrossing() : []
+    if (accepted.length) {
+      console.log('')
+      console.log(chalk.bold('  Signing accepts these assumed positions'))
+      for (const a of accepted) {
+        console.log(chalk.yellow(`    ⚠ ${a.id}: ${a.position}`))
+        if (a.revisit) console.log(chalk.gray(`      flips with: ${a.revisit}`))
+      }
+      console.log(chalk.gray('    Have the answer? sisaas ask answer --id <id> --answer "…"'))
     }
 
     // ── 1. What was produced ────────────────────────────────────────────────

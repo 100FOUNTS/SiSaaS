@@ -63,6 +63,19 @@ export function unpositionedQuestions(cwd = process.cwd()): Array<{ id: string; 
 }
 
 /**
+ * Founder questions that block the crossing and carry only an assumed position.
+ *
+ * Under `assisted` and `auto` they add no stop of their own: signing `transition` accepts them.
+ * That is only a decision if the person signing can see them, so the review and the signature
+ * both print this list.
+ */
+export function positionsAcceptedAtCrossing(cwd = process.cwd()): Array<{ id: string; position: string; revisit?: string }> {
+  return readAsk(cwd).questions
+    .filter(q => q.blocks === TRANSITION_GATE && (q.closable_by ?? 'founder') === 'founder' && q.status === 'assumed')
+    .map(q => ({ id: q.id, position: q.assumed_position ?? '', revisit: q.revisit_trigger }))
+}
+
+/**
  * Every id the registry holds, whatever its status — what `review record --outcome escalated`
  * checks its `ask:<id>` names against. Exported narrowly rather than exposing `readAsk`, so the
  * registry keeps one reader and its internals stay here (the rule `gate.ts` states for markers).

@@ -2227,3 +2227,51 @@ la insignia del README con la constante del CLI.
 **Rojo primero.** Las pruebas del panel fallaron porque faltaba el pie, y la prueba de configuración
 no pudo cargar el módulo de apoyo. Después del cambio, las pruebas cubren el enlace visible, el pie
 oculto y la validación de la variable de entorno.
+
+## 187. Lo que nadie ejecuta sigue afirmando: archivos de fase huérfanos y un Stage 0 que nadie esperaba
+
+Una lectura completa del harness, sin correr un proyecto, encontró tres instrucciones que se
+contradecían y dos mecanismos que nadie llamaba.
+
+**Trece archivos de fase que nadie abría.** `.sisaas/process/phases/` tenía 17 archivos y los agentes
+mandaban a leer cuatro. Los otros trece describían versiones anteriores: uno congelaba el backlog antes
+del Transition Gate, otro mandaba de `viability` a `refinement`, y el de `deploy` pedía avisar a la OAIC
+en 72 horas, que es el plazo del GDPR. `AGENTS.md` seguía mandando ahí a cada sesión. Se borraron los
+trece y los cuatro restantes quedaron reducidos a la sección que un agente abre. Lo que sólo vivía
+ahí pasó a su agente. Un proyecto existente conserva los viejos: `sisaas upgrade` no borra archivos.
+
+**El check que debía mirarlos estaba apagado.** `check-skill-contract` buscaba esa carpeta en la ruta
+anterior al layout v2 y se saltaba el escaneo sin avisar (§125). Sostenía como obligatorias dos skills
+que ningún agente activa; salieron del manifiesto.
+
+**Stage 0 no frenaba nada.** `backlog` diseñaba el experimento barato contra el supuesto fatal, y ningún
+gate, hook ni fase posterior lo volvía a nombrar. Ahora es la pregunta `stage-0-result`, registrada con
+`sisaas ask add … --blocks transition`, y `refinement` sólo puede suponer la rama mala. Cómo frena
+depende de `gate_mode`. En `human` el leader la reabre y el cruce se niega hasta que el fundador diga
+qué dio o que construye sin esa evidencia. En `assisted` y `auto` no agrega una parada: `gate review` y la
+firma del cruce muestran la posición supuesta, y firmar es aceptarla. No hay comando ni estado nuevo.
+**Límite declarado:** el candado depende de que un agente registre la pregunta. Si ninguno lo hace, la
+única defensa es el checklist que lee quien firma.
+
+**El recorrido humano llegaba tarde.** `ss-testing` decía "por superficie terminada" y a la vez exigía el
+gate de `implementation`. Ahora `ss-leader` lo despacha al cerrar cada épica, sin pausar la corrida.
+
+**Una parada tiene que nombrar su modo.** La primera versión de este cambio frenaba igual en todos los
+modos, y el fundador lo marcó: en los menos restrictivos la corrida debe llegar al final con la menor
+fricción. Al revisarlo apareció una contradicción anterior: `ss-run` decía a `auto` "firma y sigue" y
+`ss-leader` y `AGENTS.md` decían "espera aprobación" en cada fase. Ahora `auto` sólo para en
+`definition`, `refinement` y el cruce. En `autonomous`, una historia bloqueada o con evals por aprobar
+espera sola mientras siguen las demás. El check rechaza esas frases si no nombran un modo.
+
+**`fast` pasa a `auto` (decisión del fundador, 2026-12-31).** El perfil predeterminado era el rápido y
+pedía firmar cada fase. Ahora un humano firma `definition`, `refinement`, el cruce y el cierre de la
+construcción. El costo queda dicho: un agente firma también `legal`, `viability` y `security`, y `init` lo
+anuncia. Publicar por primera vez no lo cubre una firma: el sí del fundador se pide dentro del cierre,
+así que no suma una parada. Los proyectos existentes conservan su `gate_mode`.
+
+**Contradicciones corregidas.** El leader frenaba con viabilidad < 75 cuando el hook y el checklist lo
+dejan a decisión del fundador; `refinement` pedía el backlog congelado cuando sólo lo reconcilia; y
+`ss-spec-author` pausaba siempre en PROPOSE aunque el modo fuera `semi` o `autonomous`.
+
+**Rojo primero.** `scripts/check-phase-knowledge.js` dio 18 errores antes del cambio. Extrae los comandos
+de los prompts y los corre contra el CLI construido.

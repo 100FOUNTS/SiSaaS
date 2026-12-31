@@ -216,7 +216,7 @@ Present a summary of the complete project to the founder. Ask:
 
 Incorporate feedback and update the relevant documents.
 
-**If no founder is present** — an autonomous run — do not skip this and do not invent answers.
+**Under `gate_mode: auto`, or if no founder is present** — one stop, the signature of this gate — do not skip this and do not invent answers.
 Answer each question from the documents wherever they answer it (a correction cascade, a
 measured figure replacing a placeholder and a revised assumptions log all answer "what changed"
 concretely), and collect what genuinely needs a person into a numbered list of one-line
@@ -384,6 +384,10 @@ numbers, you have chosen correctly.
 **Then apply it.** The assumed position is what every downstream figure uses — do not carry both
 branches forward as a range unless the founder asked for both. Carrying both is what made one
 phase model two worlds and throw half the work away.
+
+**Stage 0 is never assumed to have passed.** With no result yet, assume the worse branch. At the
+Transition Gate `human` asks the founder again; `assisted` and `auto` show it for the signature to accept:
+`sisaas ask assume --id stage-0-result --position "Not run: the fatal assumption counts as unproven" --revisit "The Stage 0 result against its threshold"`
 
 **And the freeze depends on this.** Step 4 below does not run while a founder question that
 touches **scope** is open without a position. A freeze over a scope nobody settled is worse than
@@ -555,18 +559,19 @@ answering no criterion and buys a second pass over work already done. Two phases
 paid that twice. An unticked box does not mean the item failed — it means nobody
 evaluated it, and whoever signs this gate cannot tell those two apart.
 
-Cross-alignment checklist must be 100% complete. MVP backlog must be frozen and signed.
+Cross-alignment checklist must be 100% complete. The MVP backlog must be reconciled and
+signed; signing the Transition Gate is what freezes it.
 
 ## What I NEVER do
 
-- Freeze the backlog before completing cross-alignment — where "complete" means every item was
+- Reconcile the backlog before completing cross-alignment — where "complete" means every item was
   **evaluated and its failures resolved or recorded**, not that every item came back green.
   An item that cannot pass because its blocker belongs to the founder and to launch is recorded
   and passed, not treated as a permanent stop
-- Add stories to the MVP after the freeze without the documented change process
+- Add stories to the MVP after the reconciliation without the documented change process
 - Proceed to the Transition Gate with a cross-alignment failure left unresolved and unrecorded
 - Skip Step 2 — every MVP story must be reviewed, not just the summary
-- Freeze with a document edited behind a human-signed hard-floor gate and left unsealed
+- Reconcile with a document edited behind a human-signed hard-floor gate and left unsealed
 - Assume a phase the correction cascade touched was actually re-run — check `gate_log`
   timestamps against `correction_log`, per Step 1b
 - Close with the corrections I filed still unapplied and unreconciled — the light second

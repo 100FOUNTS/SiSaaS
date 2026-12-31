@@ -167,6 +167,7 @@ NAME` answers set/empty/absent without a value.
 - `GITHUB_TOKEN` scoped to minimum (`contents: read` unless write is required)
 - No secrets hardcoded in workflow YAML — must use `${{ secrets.NAME }}`
 - Third-party actions pinned to full commit SHA, not mutable tags
+- No self-hosted runners on a public repository
 
 ### SCA — dependency CVEs
 `npm audit --audit-level=high`

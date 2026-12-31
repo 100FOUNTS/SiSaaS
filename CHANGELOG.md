@@ -17,6 +17,30 @@ Most of the project's design record is in Spanish (`docs/`); section references 
 
 ## [Unreleased]
 
+### Changed
+
+- **The default profile, `fast`, now runs with `gate_mode: auto`** (it was `assisted`). You sign `definition`, `refinement`, the
+  Transition Gate and the build-first close; an agent signs the rest, `legal`, `viability` and `security` included, and `init`
+  says so. The first promotion to production still needs your yes, asked at the close. Existing projects keep their
+  `gate_mode` and may read `fast*`. To sign everything: `sisaas axis set gate_mode human --reason "…"`.
+- `sisaas init --gate-mode` asks for a `--reason` only when it removes human signatures from the profile.
+- **Stage 0 holds the Transition Gate** (§187). When the backlog has a validation stage, its result is a founder question
+  for the crossing. Under `gate_mode: human` the gate waits for the answer; under `assisted` and `auto` it adds no stop, and
+  `gate review` and the signature print the assumed position being accepted.
+- In `autonomous`, a blocked story or an `ai: true` eval set waits alone while the other startable stories keep running.
+- `ss-leader` dispatches the human walkthrough when an epic is finished, instead of leaving it for the `testing` phase.
+- `.sisaas/process/phases/` holds only the reference sections an agent opens. Thirteen files no agent read are gone; existing
+  projects keep their copies.
+- `test-driven-development` and `requesting-code-review` are no longer required skills: no agent activated them.
+
+### Fixed
+
+- `ss-leader` and `AGENTS.md` told `gate_mode: auto` to wait for a human at every phase. It now stops only at `definition`,
+  `refinement` and the Transition Gate, as `ss-run` already said.
+- A viability score below 75 no longer reads as a hard stop in `ss-leader`; the founder decides, as the hook already said.
+- `ss-refinement` asks for a reconciled backlog, not a frozen one, and `ss-spec-author` pauses at PROPOSE only in `supervised`.
+- Breach notification deadlines are stated per jurisdiction. The deploy notes gave 72 hours for Australia.
+
 ## [1.1.0] - 2026-12-18
 
 CLI package version: 0.2.0 (was 0.1.0).

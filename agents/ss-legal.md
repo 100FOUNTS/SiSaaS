@@ -340,7 +340,9 @@ when to re-open it.
 
 ### Data and compliance
 - Data retention policy
-- Breach notification requirements
+- Breach notification requirements, with the deadline of each jurisdiction that applies. They differ:
+  GDPR gives 72 hours to notify the authority; Australia's NDB scheme gives up to 30 days to assess a
+  suspected breach, then notification as soon as practicable. Verify the current text, never recall it
 - User consent mechanisms
 - Cross-border data transfer rules (if applicable)
 
@@ -435,8 +437,8 @@ human knows exactly what they are signing over holds twice as hard now that the 
 insist on one.
 
 **Ruling 2026-08-27 (founder, first `light` + `auto` run on a real project):** when `gate_mode` is
-`auto` AND `rigor` is `light` or `reduced`, the founder already made this trade at `init` — with
-a recorded `--reason` in `state.json.axis_reasons` — and asking again mid-run is the stop they
+`auto` AND `rigor` is `light` or `reduced`, the founder already made this trade by choosing the
+profile (`fast`, which `init` announces) or the axis (`state.json.axis_reasons`) — and asking again mid-run is the stop they
 paid to remove. Sign `--by-agent`, and put the exposure summary (every red item and its
 mitigation, the compliance cost against runway) in `--reason`, so the signature says what was
 signed over. Under `auto` with `full` rigor, stop and ask once in the session, as above.

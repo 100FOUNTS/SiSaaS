@@ -278,6 +278,9 @@ Sigue abierto:
 - **`sisaas upgrade` en field run.** Su copia del hook de comandos pesados es la vieja (la causa de
   su cuelgue, corregida en 679009d). `sisaas upgrade --dry-run` primero; su `settings.json` vacío se
   conserva, y reemplazarlo es decisión del fundador (`--take .claude/settings.json`).
+- **Medir Stage 0 y el recorrido por épica en esa corrida** (§187): si `backlog` registra
+  `stage-0-result`, si el fundador lo corre antes de cruzar, y cuántas filas devuelve cada recorrido.
+  Si el leader se saltea la pregunta, el paso siguiente es que la exija el CLI.
 - **`gate_log` sigue en `state.json`** a propósito (§185); sólo se reabre si el tamaño vuelve a doler.
 
 ## Una nota sobre esta lista
